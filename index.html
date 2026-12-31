@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Emberwake</title>
 <link rel="artifact-thumbnail" href="cover.jpg">
 <meta name="claude:search" content="Emberwake is a fantasy dungeon survivor-style action roguelike in low-poly 3D. You pick one of twelve heroes, explore randomly built dungeons full of rooms, halls and dead ends, outlast swarms until the final boss, fuse weapons and find guarded secrets. New players start with a short tutorial. Between runs you raise lasting class levels, collect class sets, legendary weapons, music sheets, hero skins and weapon effect colors, equip gear by drag and drop, grow a passive tree, craft and buy upgrades. It plays with touch, mouse, keyboard or a controller.">
@@ -8,7 +8,7 @@
 :root{--bg:#eadcb8;--card:#f6ecd0;--ink:#2e1d10;--dim:#6a5238;--ember:#8c1c13;--line:#b59b6a;--well:#dccb9f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1c1712;--card:#2c241b;--ink:#f4e9d0;--dim:#bba986;--ember:#f0b23c;--line:#5a4a32;--well:#14100c}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#1c1712;--card:#2c241b;--ink:#f4e9d0;--dim:#bba986;--ember:#f0b23c;--line:#5a4a32;--well:#14100c}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{touch-action:pan-x pan-y;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #wrap{position:relative;height:100%;overflow:hidden;background:#0c0a12}
 canvas{display:block}#gl,#c{position:absolute;inset:0;width:100%;height:100%}#c{touch-action:none}
@@ -3179,7 +3179,8 @@ TINT=null;WFX=1;KEEP=1;for(const z of P.peril){if(z.line){const u=1-z.t/z.T,l=z.
 for(const f of fx){TINT=f.w?palOf(f.w):null;dFx(f)}TINT=null;WFX=1;
 flush(D);flush(V.ally);for(const p of [...V.foe,...V.champ,...(V.rite||[]),...Object.values(V.trap)])flush({p});V.r.render(V.scene,V.cam);
 // lower the resolution if the device struggles
-if(state=='play'){V.slow+=((dt>.03?1:-.5)-V.slow*.01)*.5;if(V.slow>22&&!meta.opt.gfx){if(V.ratio>1){V.ratio=Math.max(1,V.ratio-.5);V.slow=0;size()}else if(!V.lite){V.lite=1;V.slow=0;V.seed=null}}}}
+// a steady 30 pictures per second is the battery saver of a phone, not a slow device: a blurry picture would not make it faster
+if(state=='play'){V.even=dt>.03&&dt<.037?(V.even||0)+1:0;V.slow+=((dt>.03&&V.even<30?1:-.5)-V.slow*.01)*.5;if(V.slow>22&&!meta.opt.gfx){if(V.ratio>1){V.ratio=Math.max(1,V.ratio-.5);V.slow=0;size()}else if(!V.lite){V.lite=1;V.slow=0;V.seed=null}}}}
 function proj(x,h,y){const e=V.PV.elements,w=e[3]*x+e[7]*h+e[11]*y+e[15];return[(e[0]*x+e[4]*h+e[8]*y+e[12])/w*W/2+W/2,H/2-(e[1]*x+e[5]*h+e[9]*y+e[13])/w*H/2]}
 
 // ---------- portraits and the turning hero in menus ----------
@@ -3690,6 +3691,7 @@ const now=l?wStats(k,l):{},nx=wStats(k,l+1);return`<small>${WDESC[k]||UP[k][1]}<
 
 // ---------- patch notes ----------
 const PNOTES=[
+['0.9.15','A steady picture',[['Fixed',['In a phone browser the page no longer zooms in when you tap quickly or pinch, which cut off the edges of the game.','With the battery saver on, the picture stays sharp instead of turning blurry for nothing.']]]],
 ['0.9.14','No easy road',[['New',['Full screen on a PC: a button on the main menu, in the pause menu and in the settings, or the G key. The browser disappears and only the game is left. Your choice is remembered.','Foes on Heroic and Mythic wear armor. It takes a fixed amount off every hit, so many small hits suffer most and heavy blows hardly notice. At least 60% of a hit always gets through.','The camp on the main menu has visitors: a dragon comes down over the roofs now and then, and something watches from the trees.']],['Changed',['Heroic and Mythic are harder: foes are faster, tougher and hit harder.','Every dungeon is harder on Normal too, the old crypt most of all.','The Eldritch beam deals 14% less damage.','Armor bothers some heroes less: the Rogue ignores it, and the Druid, Ranger, Necromancer, Clockwork Knight and Cleric find its gaps.','Rogue, Ranger, Druid, Necromancer and Clockwork Knight have more power, and the Rogue is quicker. Barbarian and Warlock have a little less.','The wide PC menus and the camp now also show in smaller browser windows.']],['Fixed',['A run that was saved while a Druid wave was rolling could freeze when it was continued.']]]],
 ['0.9.13','A bigger window on the world',[['New',['On a PC the main menu opens on a living scene: your hero by a campfire above the town, in the gear and skin you chose, while something circles over the mountains.','Every menu uses the whole window on a PC, with larger text and icons the bigger the window is. Level-up cards stand side by side.','With a mouse, point at gear or a talent to see what it does.']],['Changed',['The opening story is painted anew: real shadows, glowing light, drifting clouds, craggy mountains and a much sharper picture. On a PC it fills the screen like a film.','Cindraxos ends the prologue in person. You see it coming, and it does not help.','Prismatic barrage is weaker: each dart deals 20% less damage and stops at the first foe it hits. It keeps a small burst from the Arcane darts, so evolving them is still worth it.']],['Fixed',['The tail tips of the dragons in the story are attached to the tails again.','The first hint on the main menu shows its text properly.']]]],
 ['0.9.12','Seen through stone',[['New',['When a wall hides your hero, a golden outline shows where you are.']]]],
@@ -3735,7 +3737,7 @@ void main(){vec3 c=texture2D(t,u_).rgb,g=texture2D(a,u_).rgb*.34+texture2D(b,u_)
 function cnSharp(){const r=meta.opt.gfx==2||CNQ===0?V.ratio:Math.min(2,devicePixelRatio||1);if(V.r.getPixelRatio()!=r){V.r.setPixelRatio(r);V.r.setSize(W,H,false)}return r}
 function cnPlain(){if(V&&V.r.getPixelRatio()!=V.ratio){V.r.setPixelRatio(V.ratio);V.r.setSize(W,H,false)}}
 function cineRender(S,cam,o={}){const top=cnTop();if(CNQ==null||CNQ>top)CNQ=top;const now=performance.now(),ms=now-CNLAST;CNLAST=now;if(CNSCENE!=S){CNSCENE=S;CNSKIP=4}
-if(CNSKIP>0)CNSKIP--;else if(!CNLOCK&&ms<1500){CNSLOW=Math.max(0,CNSLOW+(ms>30?Math.min(300,ms)-30:-6));if(CNSLOW>900&&CNQ){CNQ--;CNSLOW=0;CNSKIP=4;if(!CNQ)S.traverse(m=>{if(m.material)m.material.needsUpdate=true})}}
+if(CNSKIP>0)CNSKIP--;else if(!CNLOCK&&ms<1500){CNSLOW=Math.max(0,CNSLOW+(ms>36?Math.min(300,ms)-30:-6));if(CNSLOW>900&&CNQ){CNQ--;CNSLOW=0;CNSKIP=4;if(!CNQ)S.traverse(m=>{if(m.material)m.material.needsUpdate=true})}}
 const r=V.r,pr=cnSharp();if(!CNQ){r.shadowMap.enabled=false;r.setRenderTarget(null);r.render(S,cam);return}
 let k=pr<1.5&&CNQ>1?1.5:1;k=Math.min(k,Math.sqrt(8.5e6/(W*H*pr*pr)));const T=cnTargets(Math.round(W*pr*k),Math.round(H*pr*k)),go=(m,t)=>{T.m.material=m;r.setRenderTarget(t);r.render(T.S,T.cam)},blur=(a,b)=>{const w=a.width,h=a.height;T.bl.uniforms.t.value=a.texture;T.bl.uniforms.p.value.set(1/w,0);go(T.bl,b);T.bl.uniforms.t.value=b.texture;T.bl.uniforms.p.value.set(0,1/h);go(T.bl,a)};
 r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.setRenderTarget(T.main);r.render(S,cam);r.shadowMap.enabled=false;
@@ -4860,6 +4862,9 @@ offscreen=(x,y)=>{if(!V)return true;const [a,b]=proj(x,0,y);return a<-30||a>W+30
 let WIDE=0,UIZ=1,HZ=1;function wideCheck(){const w=W>=(onPC()?800:1000)&&H>=(onPC()?440:560)&&W>H*1.15?1:0,b=document.body;UIZ=w?Math.max(Math.min(1,W/1000),Math.min(2,Math.min(W/1420,H/820))):1;HZ=w?Math.max(1,Math.min(2.2,Math.min(W/1180,H/700))):1;b.style.setProperty('--z',UIZ.toFixed(3));b.style.setProperty('--m',Math.max(.5,Math.min(UIZ,H/(meta.stat&&meta.stat.runs?835:885))).toFixed(3));b.style.setProperty('--h',HZ.toFixed(3));if(w)b.dataset.wide=1;else delete b.dataset.wide;if(w!=WIDE){WIDE=w;if(state=='menu'&&V&&ui.querySelector('.hub'))queueMicrotask(()=>state=='menu'&&menu())}}
 function size(){const d=Math.min(2,devicePixelRatio||1),el=$('wrap');W=el.clientWidth;H=el.clientHeight;wideCheck();cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);if(V){V.r.setPixelRatio(V.ratio);V.r.setSize(W,H,false)}}
 addEventListener('resize',size);
+// a phone browser must never zoom into the page: the edges of the game would be cut off (iPhones ignore the limits in the viewport tag for pinching)
+for(const k of ['gesturestart','gesturechange'])document.addEventListener(k,e=>e.preventDefault(),{passive:false});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.scale<1.01)return;const m=document.querySelector('meta[name=viewport]'),c=m.content;m.content=c+', user-scalable=no';setTimeout(()=>{m.content=c},60)});
 ui.addEventListener('click',e=>{const b=e.target.closest('button,[data-id]');if(!b||b.disabled||b.classList.contains('quiet'))return;const s=b.textContent||'';if(/^‹|^Menu$|^Resume/.test(s)&&!b.closest('.song'))sfx('back');else if(!/gold$|^Craft|Enter the dungeon|Run again/.test(s))sfx('click')},true);
 $('pause').onclick=pause;let fast=1;$('ff').onclick=()=>{fast=fast>1?1:2;sfx('click');speedIcon()};pauseIcon();speedIcon();document.addEventListener('visibilitychange',()=>document.hidden&&pause());
 const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
