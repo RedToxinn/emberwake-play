@@ -171,6 +171,7 @@ button:active .mi img{transform:scale(1.12)}
 /* save code reminder on the main menu */
 .keep{display:flex;gap:10px;align-items:center;border-color:#d9a94a}.keep>div{flex:1;min-width:0}.keep>div>b{color:#ffd76a}.keep p{font-size:14px;line-height:1.35}.keep p b{color:#f4e9d0}.keep button{flex:none}
 [data-wide] [data-s=menu].camp .keep{position:absolute;left:40px;bottom:26px;width:430px;margin:0;background:#1d161fe0}
+.trade{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px}.trade button{padding:6px 12px;text-align:center}.trade .mt{border:0;background:none}
 /* the bargain box */
 .pact{--gold:#d9a94a;position:relative;max-width:440px;margin:max(38px,16vh) auto 0;padding:52px 20px 20px;text-align:center;background:radial-gradient(120% 60% at 50% 0,color-mix(in srgb,var(--dc) 26%,#0000),#0000),linear-gradient(#2b1f27,#150f16);border:2px solid var(--gold);border-radius:6px;box-shadow:0 0 0 5px #150f16,0 0 0 6px #7a5a2a,0 0 46px color-mix(in srgb,var(--dc) 45%,#0000);animation:pactin .32s cubic-bezier(.2,.9,.3,1.15) both}
 .pact:before,.pact:after{content:'';position:absolute;top:50%;width:12px;height:12px;background:var(--dc);border:2px solid var(--gold);rotate:45deg;translate:0 -50%}.pact:before{left:-9px}.pact:after{right:-9px}
@@ -411,6 +412,79 @@ if(p.t=='last'&&p.a[1]=='frost'){// from a secret: a clock of its own, and it wa
 if(!(P.eyeT>0)&&P.hp>0&&P.hp<P.max*.35&&time-(P.resT??-9)>3&&!(P.lastT<=0&&P.pw.some(q=>q.t=='last'&&q.a[1]!='frost'))){P.eyeT=p.a[0];sfx('rescue');for(const f of foes)if(dist(f,P)<230){if(!isBoss(f))f.stun=Math.max(f.stun||0,1.5);f.slow=Math.max(f.slow||0,2.5)}ringFx('winter',P.x,P.y,230,.9);say('Eye of the storm!')}continue}
 if(p.t=='last'&&P.lastT<=0&&P.hp>0&&P.hp<P.max*.35){P.lastT=p.a[0];P.resT=time;const e=p.a[1];sfx('rescue');if(e=='heal')heal(P.max*.5);if(e=='ward')P.buff.ward=Math.max(P.buff.ward||0,4);if(e=='freeze')for(const f of foes)if(dist(f,P)<420){f.stun=isBoss(f)?1:4;f.slow=5}ringFx(e=='freeze'?'winter':'sanct',P.x,P.y,260,.9);say({heal:'Divine rescue!',ward:'Unbreakable!',freeze:'Time slip!'}[e])}}}
 
+// ---------- themed rooms: ten for each dungeon. every run furnishes a few ordinary rooms with them ----------
+// name | a line about it | floor tile and shape (a whole room, c circle, r rug) | furniture: model@where, a * in front keeps it flat on the floor so nobody bumps into it
+// where: C centre, K corners, T along the far wall, W down both sides, P left and right of the centre, G a grid, R5 a ring of five, S4 four scattered
+const AREAS=[[
+['The ossuary','Every skull faces the door','16a','skullpile@C skullwall@T urn@K *bonebits@S6'],
+['The embalmer\'s workshop','He took pride in his work, and in little else','15a','slab_@C jars@T jars@K *bandage@S4'],
+['Chapel of the drowned bell','It rings when nobody is listening','10r','bell@C pew@G candles@K'],
+['Library of epitaphs','Ten thousand last words, in alphabetical order','17a','lectern@C shelf@T shelf@W *pages@S7'],
+['The open graves','Freshly dug. Nobody has signed for them','16a','headstone@G *grave@G shovelp@K'],
+['The candle garden','Somebody lights them again every night','18c','candles@R6 candletree@C *wax@S5'],
+['Hall of unfinished statues','The sculptor is the one in the middle','15a','statue@C plinth@W plinth@T *rubble_@S6'],
+['The king\'s wine cellar','A very good year. It was the last one','17a','barrel@W barrel@T winerack@C *puddle@S3'],
+['The mourners\' banquet','The places are set for guests who are already here','10r','banquet@C banquet@P candletree@K *plates@S4'],
+['The moon well','There is no window, and yet the water holds a moon','18c','moonwell@C headstone@K *moonpatch@R5']],[
+['The goblin kitchen','Do not ask about the soup','17a','cauldron@C chopblock@P sacks@K *peel@S6'],
+['The mushroom market','Three teeth each, or two for five','9a','stall@T stall@W sacks@C *caps@S5'],
+['The rat racetrack','The brown one always wins','16c','fence@R8 ratflag@C *track@R6'],
+['The trophy hut','They kept the best parts','18r','totem@C totem@K rack_@T *bonebits@S4'],
+['The junk heap','Every piece of it belongs to somebody','16a','junk@C junk@K cartwheel@T *scraps@S7'],
+['The tooth bank','Safe deposits, mostly molars','9a','toothchest@T toothchest@C totem@K *teeth@S7'],
+['The spider larder','Dinner is hanging around','16a','cocoon@G cocoon@K *web@S5'],
+['The drum circle','It goes on all night, every night','18c','drum@R6 bigdrum@C'],
+['The sleeping nests','Twelve beds, and forty who sleep in them','16a','nest@G *strawp@S6 sacks@K'],
+['The hot mud baths','Good for the skin, if you have any','15a','tub@C tub@K *mudp@S5']],[
+['The toy line','Somebody kept the soldiers and forgot the children','16a','toysoldier@W toysoldier@T giftbox@C *cogs@S4'],
+['The boiler room','The needle has been in the red since spring','12a','boiler@C boiler@T pipes_@K *oil@S4'],
+['The clock hall','Twelve clocks, twelve opinions','15c','bigclock@C clock@K clock@W *cogs@S5'],
+['The coil garden','Please do not touch the flowers','16a','coil@G coil@C *spark_@S5'],
+['The machines\' canteen','Today\'s special: number four grease','17a','canteen@G oilbarrel@K *oil@S3'],
+['The scrap yard','Everybody ends up here','12a','scrap@C scrap@K robotbust@P *scraps@S7'],
+['The drafting office','Revision nine hundred and six','17a','drafting@W drafting@C shelfm@T *pages@S6'],
+['The magnet bay','Hold on to your helmet','16c','magnet@C scrap@R5 *cogs@S4'],
+['The battery vault','It hums in the key of B flat','15a','battery@T battery@W coil@C *spark_@S4'],
+['Shrine of the lost robots','Batteries not included','18r','robotidol@C robotbust@K candlel@P *cogs@R6']],[
+['The frozen banquet','They were waiting for the toast','10r','icetable@C icetable@P iceguest@K *frost_@S5'],
+['The ice sculptor\'s studio','Chisel marks, and no footprints','15a','icesculpt@C icesculpt@K iceblock@W *shards_@S6'],
+['The wolf kennels','The bowls are full and the chains are broken','16a','kennel@T kennel@K dogbowl@C *bonebits@S5'],
+['The old armory','Sharpened every morning for three hundred years','17a','armrack@T armrack@W dummy@C *shards_@S3'],
+['The frozen garden','Every rose opened on the same night','18a','iceflower@G icetree@C *frost_@S5'],
+['The fur trader\'s store','Everything must go. Nobody did','17a','furpile@C furrack@T furrack@K crates_@P'],
+['The star room','The telescope still points at the same dark spot','15c','telescope@C globe@K *starmap@R5'],
+['The mirror pond','Look down. It is not quite you','6c','icetree@K *frost_@S6 icebench@P'],
+['The fishing hole','The line still twitches now and then','11a','fishhut@C *icehole@P fishrack@K *frost_@S4'],
+['The Jarl\'s bathhouse','The only room he ever let anyone heat','17a','sauna@C bench_@W bench_@T *steamp@S3']],[
+['The hatchery','Warm, quiet and nearly ready','16c','egg@R6 bigegg@C *shellbits@S6'],
+['The counting house','He knows when one is missing','13a','countdesk@C coinstack@K coinstack@W *coins_@S7'],
+['The black mirrors','Each one remembers a different face','15a','obsmirror@R6 *shards_@S5'],
+['The wyrm forge','Armor for something with four legs','12a','anvil@C forge_@T armorstand@K *ember_@S5'],
+['The last camp','Four bedrolls, one pair of boots','16a','tent@T campfire@C *bedroll@R4 pack_@K'],
+['The circle of the cult','The chalk is still fresh','15c','cultpillar@R6 cultaltar@C *rune@R6'],
+['The shed skin','He grew again','16a','skincoil@C skincoil@K *scales_@S8'],
+['The bone orchard','Planted in rows, and watered with ash','16a','bonetree@G *bonebits@S6'],
+['The ember garden','Flowers that only open in fire','15a','firelily@G firelily@K *ember_@S6'],
+['The hall of taken crowns','One for every kingdom that said no','10r','crownstand@W crownstand@T throne_@C *coins_@S4']]];
+// which furniture gives light
+const ALIT=new Set('candles candletree cauldron lectern moonwell boiler coil battery candlel bigclock sauna campfire cultaltar firelily forge_ bigegg telescope robotidol icetree'.split(' '));
+// floors the dungeons did not have before. numbers from 15 on are only looks: nothing in the rules knows them
+const AFLOOR=[{15:['mosaic','#8d8798'],16:['dirt','#4f4038'],17:['plank','#6e4a38'],18:['moss','#55684a']},{15:['cobble','#8a7a58'],16:['dirt','#7a5c34'],17:['tomb','#8a7448'],18:['carpet','#8a3a22']},{15:['plate','#8f9aa6'],16:['mosaic','#7a8088'],17:['plank','#7a5a40'],18:['carpet','#2f6a78']},{15:['mosaic','#5a82b8'],16:['cobble','#4a6a92'],17:['plank','#6a5a58'],18:['moss','#5a8f98']},{10:['carpet','#8a1a14'],12:['grate','#6a4a3c'],15:['tomb','#3c3038'],16:['scorch','#6a4c3c']}];
+// puts the furniture of one room on the map. in a very large hall it gathers around the middle, where it can be seen together. G 3 is solid; a piece only goes where all eight cells around it are free, so nothing is ever cut off
+function furnish(M,r,a,k){const {G,T,N,R,hz}=M,[,,fl,list]=a,A1=(r.w-1)/2,B1=(r.h-1)/2,A=Math.min(A1,5),B=Math.min(B1,4.5),at=(x,y)=>x<0||y<0||x>=N||y>=N?0:G[y*N+x],mx=r.x+A1,my=r.y+B1,sh=fl.slice(-1),tile=parseInt(fl);
+const soft=t=>!t||t==1||t==10||t==11||t==13||t==14;
+const free=(x,y)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(at(x+i,y+j)!=1)return 0;const t=T[y*N+x];return t!=7&&t!=8&&!BELT[t]&&!hz.some(h=>Math.max(Math.abs(h.gx-x),Math.abs(h.gy-y))<2)};
+// too cramped for furniture: try another room
+{let n=0;for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++)if(free(x,y))n++;if(n<20)return}
+const ring=n=>Array.from({length:n},(_,i)=>{const q=i*6.283/n+.3,c=Math.cos(q),s=Math.sin(q);return[c*Math.max(1.6,A-1),s*Math.max(1.6,B-1),Math.atan2(-c,-s)]}),rows=(a,st)=>{const o=[];for(let q=-Math.floor(a/st)*st;q<=a;q+=st)o.push(q);return o};
+const W={C:()=>[[0,0,0]],K:()=>[[-1,-1],[1,-1],[-1,1],[1,1]].map(([i,j])=>[i*(A-1),j*(B-1),Math.atan2(-i,-j)]),T:()=>rows(A-1,2).map(x=>[x,1-B,0]),W:()=>rows(B-1,2).flatMap(y=>[[1-A,y,1.571],[A-1,y,-1.571]]),P:()=>[[-Math.min(3,A-1),0,1.571],[Math.min(3,A-1),0,-1.571]],G:()=>rows(A-1,3).flatMap(x=>rows(B-1,3).map(y=>[x,y,0]))};
+for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++){const u=(x-mx)/(A1+.3),v=(y-my)/(B1+.3);if(at(x,y)==1&&soft(T[y*N+x])&&(sh=='a'||sh=='c'&&u*u+v*v<=1||sh=='r'&&Math.abs(x-mx)<=A1-1&&Math.abs(y-my)<=B1-1))T[y*N+x]=tile}
+const out=[];for(const q of list.split(' ')){const flat=q[0]=='*',[m,w]=q.replace('*','').split('@'),n=+w.slice(1),pts=w[0]=='R'?ring(n):w[0]=='S'?Array.from({length:n},()=>[(R()*2-1)*A,(R()*2-1)*B,R()*6.3]):W[w]();
+for(const [i,j,an] of pts){const x=Math.round(mx+i),y=Math.round(my+j);if(flat){if(at(x,y)==1&&!BELT[T[y*N+x]])out.push({m,x:(mx+i+.5)*TS,y:(my+j+.5)*TS,a:w[0]=='G'?0:an,s:1});continue}if(!free(x,y)||out.length>40)continue;G[y*N+x]=3;out.push({m,x:(x+.5)*TS,y:(y+.5)*TS,a:an,s:.94+R()*.12});if(ALIT.has(m))M.lights.push({x:(x+.5)*TS,y:(y+.5)*TS,h:34})}}
+M.furn.push(...out);M.areas.push({x:(mx+.5)*TS,y:(my+.5)*TS,w:r.w*TS/2,h:r.h*TS/2,k,n:out.filter(o=>G[(o.y/TS|0)*N+(o.x/TS|0)]==3).length})}
+// the first step into one of them names it
+function areaTick(){if(!MAP.areas||P.final)return;for(let i=0;i<MAP.areas.length;i++){const a=MAP.areas[i];if((P.ars||(P.ars={}))[i]||Math.abs(P.x-a.x)>a.w-20||Math.abs(P.y-a.y)>a.h-20)continue;P.ars[i]=1;const [n,t]=AREAS[MAP.q][a.k];say(n,3);say(t,3.4,'note');sfx('hum',.6)}}
+
 // ---------- dungeon generator ----------
 // cells: 0 rock, 1 floor, 2 pool (blocks feet, not shots), 3 large prop (blocks feet)
 const TS=48;
@@ -419,7 +493,8 @@ const rngOf=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul
 const BELT={2:[1,0],3:[-1,0],4:[0,1],5:[0,-1]};
 function bfs(G,N,sx,sy,out){const D=out||new Int16Array(N*N);D.fill(-1);const Q=bfs.q&&bfs.q.length>=N*N?bfs.q:(bfs.q=new Int32Array(N*N));let h=0,t=0;const s=sy*N+sx;D[s]=0;Q[t++]=s;
 while(h<t){const c=Q[h++],d=D[c]+1;for(const o of [1,-1,N,-N]){const n=c+o;if(D[n]<0&&G[n]==1){D[n]=d;Q[t++]=n}}}return D}
-function gen(q,seed){const R=rngOf(seed),ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pickOf=a=>a[Math.floor(R()*a.length)],N=[84,102,116,124,136][q]+ri(-3,5);
+// plain: without the themed rooms, for runs that were saved before there were any
+function gen(q,seed,plain){const R=rngOf(seed),ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pickOf=a=>a[Math.floor(R()*a.length)],N=[84,102,116,124,136][q]+ri(-3,5);
 const G=new Uint8Array(N*N),Z=new Uint8Array(N*N),T=new Uint8Array(N*N),at=(x,y)=>x<0||y<0||x>=N||y>=N?0:G[y*N+x],inn=(x,y)=>x>3&&y>3&&x<N-4&&y<N-4;
 const carve=(x,y,z=1,t)=>{if(!inn(x,y))return;const i=y*N+x;if(!G[i]||G[i]==2||z==1)Z[i]=z;G[i]=1;if(t!=null)T[i]=t},rect=(x,y,w,h,z,t)=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++)carve(x+i,y+j,z,t)},solid=(x,y,g=0)=>{if(inn(x,y))G[y*N+x]=g};
 const rooms=[],ends=[],hz=[],free=[],room=(x,y,w,h,o={})=>{const r={x,y,w,h,cx:x+(w>>1),cy:y+(h>>1),...o};rooms.push(r);return r},D2=(a,b)=>Math.hypot(a.cx-b.cx,a.cy-b.cy);
@@ -493,7 +568,10 @@ BIG.forEach((evR,n)=>{const kind=['boss','swarm','stones','wisp','chests','altar
 if(kind!='swarm'){if(kind=='fount'){const fx=evR.cx,fy=evR.cy-1;if(open(fx,fy,1)){G[fy*N+fx]=3;ev.fx=(fx+.5)*TS;ev.fy=(fy+.5)*TS}else ev.t='altar'}const a=Math.max(2,(evR.w>>1)-2),b=Math.max(2,(evR.h>>1)-2);for(const [i,j] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=evR.cx+i*Math.min(a,5),y=evR.cy+j*Math.min(b,5);if(open(x,y,1)&&Math.max(Math.abs(x-evR.cx),Math.abs(y-evR.cy))>1){G[y*N+x]=3;decor.push({e:n,x:(x+.5)*TS,y:(y+.5)*TS,a:Math.atan2(-i,-j),s:1})}}return}
 let c=0;for(let x=evR.x+1;x<evR.x+evR.w-1;x++)for(let y=evR.y+1;y<evR.y+evR.h-1;y++)if(c<14&&open(x,y,1)&&Math.max(Math.abs(x-evR.cx),Math.abs(y-evR.cy))>1&&(x+evR.x)%3==0&&(y+evR.y)%3==0){c++;G[y*N+x]=3;decor.push({e:n,x:(x+.5)*TS,y:(y+.5)*TS,a:(x+y)%2?0:3.14,s:1})}});
 // scenery: some against walls, some standing free; torches, clutter, crates
-const props=[],lights=[],bits=[],crates=[],against=[.24,.13,.17,.13,.05][q],kinds=[[0,1,2,3,4,5,6],[0,1,2,3,4,5,5,6],[0,1,2,3,4,5,6,6],[0,2,4,6,6,7],[0,2,4,7]][q],addP=(k,x,y,dx,dy,a,s)=>{G[y*N+x]=3;props.push({k,x:(x+.5+dx)*TS,y:(y+.5+dy)*TS,a,s});if(k==0||(q==1&&k==5)||(q==4&&k==6))lights.push({x:(x+.5)*TS,y:(y+.5)*TS,h:34})};
+const props=[],lights=[],bits=[],crates=[],against=[.24,.13,.17,.13,.05][q],kinds=[[0,1,2,3,4,5,6],[0,1,2,3,4,5,5,6],[0,1,2,3,4,5,6,6],[0,2,4,6,6,7],[0,2,4,7]][q],furn=[],areas=[],addP=(k,x,y,dx,dy,a,s)=>{G[y*N+x]=3;props.push({k,x:(x+.5+dx)*TS,y:(y+.5+dy)*TS,a,s});if(k==0||(q==1&&k==5)||(q==4&&k==6))lights.push({x:(x+.5)*TS,y:(y+.5)*TS,h:34})};
+// a few of the ordinary rooms get a theme. they have a stream of chance of their own
+if(!plain){const R_=rngOf(seed*31+77),mix=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(R_()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l},L=mix(rooms.filter(r=>r.w>5&&r.h>5&&!keep.some(k=>same(k,r)||Math.abs(k.cx-r.cx)<(r.w+(k.w||4))/2&&Math.abs(k.cy-r.cy)<(r.h+(k.h||4))/2))),K=mix(AREAS[q].map((_,i)=>i));
+for(let i=0,n=3+Math.floor(R_()*3);i<L.length&&areas.length<n;i++){furnish({G,T,N,R:R_,hz,lights,furn,areas},L[i],AREAS[q][K[areas.length]],K[areas.length]);L[i].th=1}}
 for(const f of free){if(f.on){props.push({k:f.k,x:(f.x+.5)*TS,y:(f.y+.5)*TS,a:f.a,s:f.s});continue}if(open(f.x,f.y,1)&&clear(f.x,f.y,3)&&!hz.some(h=>Math.max(Math.abs(h.gx-f.x),Math.abs(h.gy-f.y))<2))addP(f.k,f.x,f.y,0,0,f.a,f.s)}
 for(let y=5;y<N-5;y++)for(let x=5;x<N-5;x++){const i=y*N+x;
 if(G[i]==1&&(!T[i]||T[i]==11)&&(Z[i]==1||q==1)&&R()<against&&clear(x,y,3))for(const [dx,dy] of [[0,-1],[1,0],[-1,0],[0,1]])if(!at(x+dx,y+dy)&&!at(x+dx+dy,y+dy+dx)&&!at(x+dx-dy,y+dy-dx)&&[[dy,dx],[-dy,-dx],[-dx,-dy],[-dx+dy,-dy+dx],[-dx-dy,-dy-dx]].every(([a,b])=>at(x+a,y+b)==1)){addP(pickOf(kinds),x,y,dx*.12,dy*.12,Math.atan2(-dx,-dy),.85+R()*.35);break}
@@ -502,12 +580,12 @@ if(G[i]==1&&!BELT[T[i]]&&T[i]!=7&&T[i]!=8&&R()<(T[i]==1?.05:T[i]==6?.02:.15))bit
 for(const e of [...ends,...rooms])if(!keep.some(k=>same(k,e))&&R()<(rooms.length+ends.length>26?.25:.34)){let x=e.cx+ri(-1,1),y=e.cy+ri(-1,1);if(at(x,y)==1)crates.push({x:(x+.5)*TS,y:(y+.5)*TS,pot:R()<.35})}
 for(const evR of evs)for(let x=evR.x;x<evR.x+evR.w;x++)for(let y=evR.y;y<evR.y+evR.h;y++)if(at(x,y))Z[y*N+x]=3;
 D=bfs(G,N,spawn.cx,spawn.cy);for(let i=0;i<N*N;i++)if(G[i]==1&&D[i]<0)G[i]=q==4?2:0;
-if(D[vault.cy*N+vault.cx]<45||D[relic.cy*N+relic.cx]<22||rooms.length<9||rooms.filter(r=>D[r.cy*N+r.cx]>=0).length<rooms.length*.8)return gen(q,seed+7919);
+if(D[vault.cy*N+vault.cx]<45||D[relic.cy*N+relic.cx]<22||rooms.length<9||rooms.filter(r=>D[r.cy*N+r.cx]>=0).length<rooms.length*.8)return gen(q,seed+7919,plain);
 const reach=l=>l.filter(o=>D[o.cy*N+o.cx]>=0),c=o=>({x:(o.cx+.5)*TS,y:(o.cy+.5)*TS,far:D[o.cy*N+o.cx]}),traps=hz.filter(h=>G[h.gy*N+h.gx]==1&&clear(h.gx,h.gy,3)).map(h=>({k:h.k,x:(h.gx+.5)*TS,y:(h.gy+.5)*TS,t:R()*5}));
 // a music sheet is tucked into a corner, away from the middle of any room and far from the start
 const nook=[];for(let y=5;y<N-5;y++)for(let x=5;x<N-5;x++){const i=y*N+x;if(G[i]!=1||D[i]<vd*.4||T[i]==7||T[i]==8||T[i]==1||BELT[T[i]])continue;let w=0;for(const o of [1,-1,N,-N])if(G[i+o]!=1)w++;if(w<2)continue;let r=0;for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)if(G[i+v*N+u]!=1)r++;if(r<5||[...keep,...rooms].some(k=>Math.max(Math.abs(k.cx-x),Math.abs(k.cy-y))<3))continue;nook.push([r*6+(at(x,y+1)!=1?9:0)+D[i]/vd*14+R()*12,x,y])}
 nook.sort((a,b)=>b[0]-a[0]);const nk=nook.length?nook[Math.floor(R()*Math.min(nook.length,14))]:[0,relic.cx+(at(relic.cx+1,relic.cy)==1?1:0),relic.cy];
-return{decor,events,sheet:{x:(nk[1]+.5)*TS,y:(nk[2]+.5)*TS},N,G,Z,T,q,seed,props,lights,bits,crates:crates.filter(o=>D[(o.y/TS|0)*N+(o.x/TS|0)]>=0),ends:reach(ends),rooms:reach(rooms),traps,spawn:c(spawn),vault:c(vault),relic:c(relic),seen:new Uint8Array(N*N)}}
+return{furn,areas,decor,events,sheet:{x:(nk[1]+.5)*TS,y:(nk[2]+.5)*TS},N,G,Z,T,q,seed,props,lights,bits,crates:crates.filter(o=>D[(o.y/TS|0)*N+(o.x/TS|0)]>=0),ends:reach(ends),rooms:reach(rooms),traps,spawn:c(spawn),vault:c(vault),relic:c(relic),seen:new Uint8Array(N*N)}}
 let MAP=null,FLOW=null;
 const cell=(x,y)=>{const N=MAP.N,i=x/TS|0,j=y/TS|0;if(x<0||y<0)return 0;return i<0||j<0||i>=N||j>=N?0:MAP.G[j*N+i]};
 const blocked=(x,y,r)=>cell(x-r,y-r)!=1||cell(x+r,y-r)!=1||cell(x-r,y+r)!=1||cell(x+r,y+r)!=1;
@@ -585,7 +663,8 @@ let BON={};const T=id=>BON[id]||0;
 function calc(){BON={};sumProps();const add=o=>{for(const k in o)BON[k]=(BON[k]||0)+o[k]};treeBonus(add);
 [...VAULT,...RELIC].forEach(([id,,o])=>o&&meta.sec[id]&&add(o));TROPHY.forEach((t,i)=>meta.clear[i]&&typeof t[1]!='string'&&add(t[1]));RITES.forEach(([id,,,o])=>o&&meta.sec[id]&&add(o));const u=subOf();if(u)add(u.st);for(const x of worn())if(x.sig!=null)add(SUB(meta.hero,x.sig).ist);for(const [k,c] of Object.entries(setsWorn())){const d=SETDEF[k];for(const [m,o] of d.b)if(c>=m)add(o);if(d.p&&c>=d.p[0]&&d.p[3].startsWith('stat:'))add(parseSt(d.p[3].slice(5)))}}
 // enchanted armor turns blows: a little for every level on every piece but the weapon
-const wardOf=(h=meta.hero)=>+worn(h).reduce((a,x)=>a+(x.slot=='Weapon'?0:x.e*.35),0).toFixed(1);
+// the levels past five add to a piece's strength like the others, but only a little to this, or nothing could hurt anymore
+const wardE=e=>+(Math.min(5,e)*.35+Math.max(0,e-5)*.08).toFixed(2),wardOf=(h=meta.hero)=>+worn(h).reduce((a,x)=>a+(x.slot=='Weapon'?0:wardE(x.e)),0).toFixed(1);
 // final stats in the same order as STATS; run=true adds passives picked this run
 function stats(run){calc();const b=HEROES[meta.hero][2],p=k=>run?n(k):0;return[
 Math.round((b[0]+10*T('hp')+4*gs('sta')+60*T('jugg')+8*perm('hp')+2*(classLv().l-1)+(PR.life||0))*(T('k_pact')?.75:1)),
@@ -663,7 +742,7 @@ if(Math.random()<.1*T('vamp')*(T('blood')&&P.hp<P.max/2?3:1))heal(1);
 if(!P.booming&&Math.random()<.06*T('boom')){P.booming=1;ringFx('sunfire',f.x,f.y,60);sfx('boom');for(const o of foes)if(dist(o,f)<60)hit(o,25,'boom');P.booming=0}
 if(meta.diff){const k=meta.diff>1?'void cores':'astral shards';if(f.k==4||(isBoss(f)&&Math.random()<.35)||Math.random()<.0008)P.loot[k]=(P.loot[k]||0)+1}
 if(isBoss(f)){if(f.k==3){impact('champ');ringFx('sunfire',f.x,f.y,150,.7);sfx('boom')}P.boss++;P.tr.bosses++;P.loot.essence=(P.loot.essence||0)+1+(f.k==4?1+(meta.stage>>1):0)+T('lord');if(Math.random()<(f.k==3?.5:.2)&&P.drops.length<9){P.drops.push(loot(meta.stage));say('Gear dropped!');sfx('gear')}
-if(meta.sec.h4&&f.k==3&&!f.mini&&!f.sec)heal(P.max*.25);if(f.k==4){P.won=1;if(meta.sec.m4&&Math.random()<1/3)P.drops.push(loot(meta.stage));if(Math.random()<LEGC[meta.diff]){const c=LEG.filter(l=>l.s==meta.stage),l=c[Math.random()*c.length|0];P.drops.push({slot:'Weapon',leg:l.id,s:l.s,r:4,f:0,e:0})}if(time-P.finalAt<40)P.tr.quickboss=1;if(low)P.tr.brink=1;if(meta.diff){if(P.hp<P.max*.15)P.tr.brink1=1;if(time-P.finalAt<25)P.tr.quick2=1}}}
+if(meta.sec.h4&&f.k==3&&!f.mini&&!f.sec)heal(P.max*.25);if(f.k==4){P.won=1;if(meta.diff)P.loot[SIGIL]=(P.loot[SIGIL]||0)+meta.diff;if(meta.sec.m4&&Math.random()<1/3)P.drops.push(loot(meta.stage));if(Math.random()<LEGC[meta.diff]){const c=LEG.filter(l=>l.s==meta.stage),l=c[Math.random()*c.length|0];P.drops.push({slot:'Weapon',leg:l.id,s:l.s,r:4,f:0,e:0})}if(time-P.finalAt<40)P.tr.quickboss=1;if(low)P.tr.brink=1;if(meta.diff){if(P.hp<P.max*.15)P.tr.brink1=1;if(time-P.finalAt<25)P.tr.quick2=1}}}
 if(Math.random()<(isBoss(f)?1:.011*m)){const mc=isBoss(f)?2:1;P.loot[mon[2]]=(P.loot[mon[2]]||0)+mc;texts.push({num:'+'+(mc>1?mc:'')+mon[2].split(' ')[0],x:f.x,y:f.y,h:40,t:.8})}}
 // moments with weight: ui.js lets the picture stop and shake for them. lastBlow() may hold the end of a won run back for one step
 let impact=()=>0,lastBlow=()=>0;
@@ -684,7 +763,7 @@ P.crates=P.crates.filter(c=>!c.gone);
 // restock crates in rooms the player is not in
 P.crT=(P.crT||80)-dt;if(P.crT<0){P.crT=80;const r=MAP.rooms[Math.random()*MAP.rooms.length|0],c={x:(r.cx+.5)*TS+TS,y:(r.cy+.5)*TS,pot:Math.random()<.4};if(P.crates.length<9&&cell(c.x,c.y)==1&&dist(c,P)>700)P.crates.push(c)}
 if(P.sheet){const d=dist(P.sheet,P);if(d<34){meta.songs[P.sheet.id]=1;save();sfx('sheet');say('Music sheet: '+TUNES[P.sheet.id][0],4);P.sheet=null}else{if(d<700&&(P.humT-=dt)<0){P.humT=4.2;sheetSing(P.sheet.id,Math.min(1,1.25-d/700));if(!P.sheet.near){P.sheet.near=1;say('Faint music drifts through the walls...',3)}}if(!P.sheet.saw&&d<330&&sight(P.sheet,P)){P.sheet.saw=1;sfx('hum',1.4);say('A music sheet!',2.5)}}}
-eventRooms(dt);cage();if(meta.sec.h2&&(P.pullT=(P.pullT??40)-dt)<=0){P.pullT=40;if(gems.length){for(const m of gems)m.pull=1;ringFx('sanct',P.x,P.y,220,.6);sfx('buff')}}rites(dt);terrain(dt);perils(dt);
+eventRooms(dt);areaTick();cage();if(meta.sec.h2&&(P.pullT=(P.pullT??40)-dt)<=0){P.pullT=40;if(gems.length){for(const m of gems)m.pull=1;ringFx('sanct',P.x,P.y,220,.6);sfx('buff')}}rites(dt);terrain(dt);perils(dt);
 if(P.hp<P.max*.3)P.tr.lowT+=dt;if((P.cntT=(P.cntT||0)-dt)<0){P.cntT=.4;let c=0;for(const f of foes)if(f.dots&&f.hp>0)for(const k in f.dots)if(f.dots[k].n>0){c++;break}P.tr.sick=Math.max(P.tr.sick,c);P.tr.pals=Math.max(P.tr.pals,P.allies.length)}
 P.stillT=P.mv?0:P.stillT+dt;P.tr.still=Math.max(P.tr.still,P.stillT);
 // trials
@@ -831,6 +910,13 @@ gold:[3,1,5,1,v=>`+${v}% gold from runs`],mag:[3,2,8,1,v=>`+${v}% pickup range`]
 chill:[2,.5,2,.5,v=>`${v}% chance to chill on hit`],burn:[2,.5,2,.5,v=>`${v}% chance to burn on hit`],bleed:[2,.5,2,.5,v=>`${v}% chance to cause bleeding on hit`],
 slowd:[2,1,4,1,v=>`+${v}% damage to slowed foes`],low:[2,1,4,1,v=>`+${v}% damage while below half health`],still:[2,2,5,1,v=>`+${v}% damage while standing still`],far:[2,1,4,1,v=>`+${v}% damage to distant foes`],early:[2,1,4,1,v=>`+${v}% damage in the first five minutes`],potion:[2,2,8,1,v=>`Healing orbs restore ${v} more health`],light:[1,1,3,1,v=>`+${v} light radius`]};
 const PROPMAX=2,PROPCH=.35;
+// what one step of enchanting costs: essence and gold, from the sixth on also hex iron, from the eighth on void silk instead
+const ENMAX=10,HEXI=STAGES[0][4][6][2],SILK=STAGES[0][4][7][2],SIGIL='ember sigils',enchCost=x=>{const n=x.e+1;return{es:n,g:n<6?100:n<8?300:800,m:n<6?null:n<8?HEXI:SILK,c:n<6?0:n<8?n-4:n-7}};
+const canEnch=x=>{if(x.e>=ENMAX)return false;const c=enchCost(x);return meta.mats.essence>=c.es&&meta.embers>=c.g&&(!c.m||meta.mats[c.m]>=c.c)};
+function payEnch(x){const c=enchCost(x);meta.mats.essence-=c.es;meta.embers-=c.g;if(c.m)meta.mats[c.m]-=c.c}
+// an ember sigil offers three different properties to choose from. the offer is kept on the item until one is taken, so closing the page does not deal new ones. i: which property gives way, -1 when there is room
+function drawSigil(x,i){const keep=(x.a||[]).filter((_,j)=>j!=i),l=[];while(l.length<3)l.push(rollProp({...x,a:[...keep,...l]}));meta.mats[SIGIL]--;x.of={i,l}}
+function takeSigil(x,n){const {i,l}=x.of;delete x.of;if(n<0)return null;x.a||=[];if(i<0)x.a.push(l[n]);else x.a[i]=l[n];return l[n]}
 const propText=([k,v,s])=>PROPS[k][4](v,s);
 function rollProp(x){const have=(x.a||[]).map(a=>a[0]),L=Object.keys(PROPS).filter(k=>!have.includes(k));let u=Math.random()*L.reduce((a,k)=>a+PROPS[k][0],0),k=L[0];for(const q of L)if((u-=PROPS[q][0])<0){k=q;break}
 const [,lo,hi,st]=PROPS[k],q=x.q??x.s??0,top=lo+(hi-lo)*Math.min(1,.35+.09*q+.05*(x.r||0)),v=+(Math.round((lo+(top-lo)*Math.random())/st)*st).toFixed(1),st_=STAGES[Math.min(4,x.s||0)][4];
@@ -1168,7 +1254,9 @@ bones:{n:'The devil\'s bones',c:'#e8e0c8',i:'dice',give:()=>`A wager of all ${P.
 const pick1=L=>L[Math.random()*L.length|0],cardName=k=>UP[k][0].replace(/^\S+ /,'');
 // one bargain stone in every run: where the dungeon has none of its own, it stands in an ordinary room
 function spareStone(){const L=MAP.events;if(P.tut||L.some(e=>e.t=='altar'))return[];
-const near=(r,o,d)=>Math.hypot((r.cx+.5)*TS-o.x,(r.cy+.5)*TS-o.y)<d,keep=[...L,MAP.spawn,MAP.vault,MAP.relic,MAP.sheet],R=MAP.rooms.filter(r=>{if(keep.some(o=>near(r,o,TS*6)))return 0;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(cell((r.cx+i+.5)*TS,(r.cy+j+.5)*TS)!=1)return 0;return 1});
+const near=(r,o,d)=>Math.hypot((r.cx+.5)*TS-o.x,(r.cy+.5)*TS-o.y)<d,keep=[...L,MAP.spawn,MAP.vault,MAP.relic,MAP.sheet],R=MAP.rooms.filter(r=>{if(r.th||keep.some(o=>near(r,o,TS*6)))return 0;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(cell((r.cx+i+.5)*TS,(r.cy+j+.5)*TS)!=1)return 0;return 1});
+// every ordinary room has furniture: any clear spot will do, in a themed room or a corner of some other one
+if(!R.length){const L=[];for(const r of MAP.rooms)for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++){let ok=!keep.some(o=>Math.hypot((x+.5)*TS-o.x,(y+.5)*TS-o.y)<TS*6);for(let i=-1;i<=1&&ok;i++)for(let j=-1;j<=1;j++)if(cell((x+i+.5)*TS,(y+j+.5)*TS)!=1)ok=false;if(ok)L.push({...r,cx:x,cy:y})}R.push(...L)}
 if(!R.length)return[];const r=pick1(R);return[{x:(r.cx+.5)*TS,y:(r.cy+.5)*TS,v:0,r,t:'altar'}]}
 // shown once the world has stopped. dealUI() asks, sealDeal() carries it out
 function askDeal(){const e=P.ask;P.ask=0;if(!e||e.st>1)return;e.said=1;if(!DEALS[e.deal].ok(e))e.deal=pick1(Object.keys(DEALS).filter(k=>DEALS[k].ok(e)));dealUI(e)}
@@ -2203,6 +2291,140 @@ if(e.t=='fount'){const u=e.left,w=WATERC[q],x=e.fx,y=e.fy;put(D.fount,x,0,y,31,3
 const c=DEALS[e.deal].c,k=e.st>1?0:1;put(D.thin,e.x,2.6,e.y,62,1,62,0,0,0,k?c:'#6a6480',k?.9:.2);put(D.thin,e.x,2.6,e.y,44,1,44,0,0,0,k?c:'#6a6480',k?.5:.12);if(!k)continue;const u=0;put(D.disc,e.x,2.2,e.y,62*u,1,62*u,0,0,0,c,.3);put(D.glow,e.x,2,e.y,200,1,200,0,0,0,c,.4+.4*u);for(let i=0;i<6;i++){const a=i*1.047+time*.4;put(D.bolt,e.x+Math.cos(a)*53,3,e.y+Math.sin(a)*53,1.6,1,11,0,-a+1.571,0,c,1.1)}
 const h=34+4*Math.sin(time*2)+22*u,Y=e.y-20;if(e.deal=='blood')put(D.heart,e.x,h,Y,11,11,11,0,time,0);else if(['coin','bones','drought'].includes(e.deal))put(D.coinP,e.x,h,Y,11,11,11,0,time*1.4,0);else put(D.gem,e.x,h,Y,9,15,9,0,time,0,c,1.4);put(D.column,e.x,60,Y,12,120,12,0,time,0,c,.16+.2*u)}}
 
+// ---------- the furniture of the themed rooms. one unit is about a hero's shoulder width; a solid piece stands on one cell, so keep it under 1.7 wide ----------
+const AFURN=(()=>{
+const AB=(c,x,y,z,a,b,d,o)=>['box',c,x,y,z,a,b,d,...(o?[o]:[])],AC=(c,x,y,z,a,b,o)=>['cyl',c,x,y,z,a,b,a,...(o?[o]:[])],AS=(c,x,y,z,a,b=a,d=a,o)=>['sph',c,x,y,z,a,b,d,...(o?[o]:[])],AK=(c,x,y,z,a,b,o)=>['cone',c,x,y,z,a,b,a,...(o?[o]:[])],AT=(c,x,y,z,a,d,o)=>['tor',c,x,y,z,a,a,d,...(o?[o]:[])],AG=(g,o)=>({g,...o});
+const WD='#6b4526',WD2='#4d3018',ST='#7d7888',ST2='#5c5866',IR='#4b5158',BR='#b8833a',ICE='#a9dcf2',ICE2='#dff4fd',SNW='#eef8fc',GLD='#ffc72e',FLM='#ffb84a',BAS='#3a2a2a';
+const atable=(c,w=1.5,d=.9,h=.7,l=c)=>[AB(c,0,h,0,w,.12,d),...[-1,1].flatMap(i=>[-1,1].map(j=>AB(l,i*(w/2-.12),h/2,j*(d/2-.12),.12,h,.12)))],aflame=(x,y,z,s,c='#ff8a2a',d='#ffe27a')=>[AK(c,x,y+s*.5,z,s*.6,s,AG(2)),AK(d,x,y+s*.35,z+s*.08,s*.34,s*.6,AG(2.6))],askull=(x,y,z,s=1)=>[AS(bone,x,y,z,.3*s,.28*s,.32*s),AB('#1a1216',x-.06*s,y+.01,z+.15*s,.07*s,.07*s,.04*s),AB('#1a1216',x+.06*s,y+.01,z+.15*s,.07*s,.07*s,.04*s)],acandle=(x,y,z,h=.3)=>[AC('#efe6c8',x,y+h/2,z,.12,h),AK(FLM,x,y+h+.12,z,.11,.24,AG(2.8))],afeet=(c,n,r,f)=>RG(n,(a,b,t,i)=>f(a*r,b*r,t,i));
+const abarrel=(c,x=0,z=0,y=.55,o={})=>[AC(c,x,y,z,.8,1.0,o),AC('#3c3f42',x,y+.28,z,.84,.08,o),AC('#3c3f42',x,y-.28,z,.84,.08,o)],abook=(x,y,z,i)=>AB(['#8c2f2a','#2f4a8c','#3f6b3a','#8a6a2a','#5a2f6b'][i%5],x,y,z,.11,.36+i%3*.05,.3);
+return{
+// the old crypt
+skullpile:()=>[...[[0,0],[.34,.1],[-.34,.05],[.1,.36],[-.16,-.34],[.3,-.3],[-.4,.38]].flatMap(([x,z])=>askull(x,.15,z,1.1)),...[[.1,.08],[-.18,.12],[.02,-.2]].flatMap(([x,z])=>askull(x,.42,z,1.1)),...askull(0,.68,.02,1.1)],
+skullwall:()=>[AB(ST2,0,.75,-.15,1.6,1.5,.4),...[0,1,2,3].flatMap(j=>[-.55,-.18,.19,.56].flatMap(x=>askull(x+(j%2?.06:-.04),.24+j*.36,.1,1)))],
+urn:()=>[AC(ST2,0,.1,0,.6,.2),['taper','#8f6a4a',0,.55,0,.7,.7,.7],AS('#8f6a4a',0,.72,0,.74,.5,.74),AC('#c9a24a',0,.98,0,.44,.1),AC('#c9a24a',0,.62,0,.76,.05)],
+bonebits:()=>[AC(bone,0,.05,0,.08,.6,{rz:1.57}),AC(bone,.1,.06,.16,.07,.46,{rz:1.57,ry:.9}),...askull(-.28,.1,-.1,.8)],
+slab_:()=>[AB(ST2,0,.3,0,.7,.6,1.3),AB(ST,0,.68,0,1.1,.16,1.9),AB('#e6dcc4',0,.84,0,.56,.2,1.4),AS('#e6dcc4',0,.88,.78,.34,.3,.34),...[-.4,-.1,.2,.5].map(z=>AB('#c9bb9a',0,.9,z,.6,.1,.08))],
+jars:()=>[AB(WD2,0,.9,-.15,1.5,.08,.5),AB(WD2,0,.35,-.15,1.5,.08,.5),...[-.72,.72].map(x=>AB(WD2,x,.65,-.15,.08,1.3,.5)),...[-.45,-.1,.25,.55].flatMap((x,i)=>[AC(['#6affd0','#d06aff','#ffb84a','#6aa0ff'][i],x,1.1,-.12,.24,.32,AG(1.4)),AC('#3a2a20',x,1.29,-.12,.2,.07)]),...[-.5,0,.45].map((x,i)=>['taper',['#8f6a4a','#6a5a8f','#4a7a6a'][i],x,.58,-.1,.3,.38,.3])],
+bandage:()=>[AB('#e6dcc4',0,.02,0,.9,.03,.16,{ry:.4}),AC('#d9cba8',.4,.08,.1,.2,.16,{rx:1.57})],
+bell:()=>[...[-1,1].map(i=>AB(WD2,i*.75,1.1,0,.16,2.2,.16)),AB(WD,0,2.2,0,1.8,.18,.24),['taper','#4a8a7a',0,1.35,0,1.0,1.0,1.0],AS('#4a8a7a',0,1.82,0,.62,.4,.62),AT('#3a6a60',0,.86,0,1.08,1.2,{rx:1.57}),AS('#8a6a2a',0,.8,0,.22),AC('#8a6a2a',0,2.04,0,.1,.24)],
+pew:()=>[AB(WD,0,.42,.06,1.7,.1,.5),AB(WD,0,.78,-.2,1.7,.62,.09),...[-.78,.78].map(x=>AB(WD2,x,.45,-.02,.1,.9,.62))],
+candles:()=>[...acandle(0,0,0,.5),...acandle(.24,0,.1,.3),...acandle(-.2,0,.16,.36),...acandle(.08,0,-.24,.22),AC('#d9cfae',0,.03,0,.8,.06)],
+lectern:()=>[AC(WD2,0,.08,0,.7,.16),AC(WD2,0,.6,0,.16,1),AB(WD,0,1.16,0,.9,.08,.64,{rx:.4}),AB('#f2ead0',-.18,1.24,.02,.34,.05,.48,{rx:.4,rz:.08}),AB('#f2ead0',.18,1.24,.02,.34,.05,.48,{rx:.4,rz:-.08}),...acandle(.55,.9,-.1,.24)],
+shelf:()=>[AB(WD2,0,1.0,-.22,1.6,2.0,.1),...[-.78,.78].map(x=>AB(WD2,x,1,0,.08,2,.5)),...[.08,.68,1.28,1.94].map(y=>AB(WD,0,y,0,1.6,.08,.5)),...[.1,.7,1.3].flatMap((y,j)=>Array.from({length:9},(_,i)=>i*7%5==j?0:abook(-.62+i*.155,y+.24,0,i+j*2)).filter(Boolean))],
+pages:()=>[AB('#efe6c8',0,.02,0,.34,.02,.44,{ry:.5}),AB('#e0d4b0',.26,.03,.14,.34,.02,.44,{ry:-.4})],
+headstone:()=>[AB(ST,0,.55,0,.8,1.1,.24),AC(ST,0,1.1,0,.8,.24,{rx:1.57}),AB(ST2,0,.06,.05,1.0,.14,.5),AB('#3a3644',0,.95,.13,.08,.5,.03),AB('#3a3644',0,1.05,.13,.3,.08,.03)],
+grave:()=>[AB('#1c1410',0,.015,.95,.8,.02,1.3),AB('#5a4434',.58,.1,.95,.28,.2,1.3),AB('#5a4434',-.5,.05,.95,.16,.1,1.3)],
+shovelp:()=>[AS('#4a382c',0,.12,0,1.3,.7,1.1),AC(WD,.1,1.0,0,.08,1.4,{rz:.2}),AB('#8d99a4',.25,.4,0,.3,.4,.05,{rz:.2}),AC(WD,-.04,1.7,0,.08,.3,{rz:1.7})],
+candletree:()=>[AC(ST2,0,.08,0,.8,.16),AC(ST2,0,.95,0,.13,1.8),AC(ST2,0,1.3,0,1.2,.07),AC(ST2,0,1.8,0,.7,.07),...RG(6,(a,b)=>acandle(a*.52,1.32,b*.52,.2)).flat(),...RG(3,(a,b)=>acandle(a*.28,1.82,b*.28,.26)).flat()],
+wax:()=>[AC('#e6dcb8',0,.015,0,.6,.03),AC('#efe6c8',.1,.08,.05,.13,.14),AK(FLM,.1,.24,.05,.09,.18,AG(2.6))],
+statue:()=>[AB(ST2,0,.2,0,1.1,.4,1.1),AB('#b9b4c4',0,.9,0,.5,1,.4),AB('#b9b4c4',0,1.55,0,.8,.5,.46),AS('#b9b4c4',0,2.05,0,.46,.5,.46),AB('#b9b4c4',.5,1.35,.2,.18,.18,.7),AB('#8d99a4',.5,1.35,.66,.1,.1,.4),AB(WD,-.5,1.1,.1,.18,.8,.2)],
+plinth:()=>[AB(ST2,0,.2,0,1.0,.4,1.0),AB('#a9a4b4',-.14,.8,0,.24,.9,.28),AB('#a9a4b4',.14,.7,0,.24,.7,.28),AB('#a9a4b4',-.1,1.2,0,.44,.3,.34,{rz:.3})],
+rubble_:()=>[['oct',ST,0,.1,0,.34,.26,.3],['oct',ST2,.28,.07,.12,.22,.18,.2],['oct','#a9a4b4',-.24,.07,.14,.18,.16,.2]],
+barrel:()=>[...abarrel('#7a4a2a'),AC('#a8743f',0,1.06,0,.7,.03)],
+winerack:()=>[AB(WD2,0,.8,0,1.6,1.6,.5),...[.35,.8,1.25].flatMap(y=>[-.5,0,.5].flatMap(x=>[AC('#1a1210',x,y,.24,.34,.06,{rx:1.57}),AC('#3f6b3a',x,y,.36,.16,.3,{rx:1.57}),AC('#8c2f2a',x,y,.52,.1,.06,{rx:1.57})]))],
+puddle:()=>[AC('#4a1020',0,.012,0,1.1,.02),AC('#4a1020',.5,.013,.25,.5,.02)],
+banquet:()=>[...atable(WD,1.5,1.0,.75),AB('#8f1f34',0,.83,0,.5,.03,1.04),...[-.5,.5].flatMap(x=>[AC('#d9d2c0',x,.84,.2,.3,.04),...askull(x,.96,-.2,.7)]),...acandle(0,.84,0,.3)],
+plates:()=>[AC('#d9d2c0',0,.03,0,.32,.04),AC('#c9a24a',.3,.08,.1,.14,.16),AB('#8d99a4',-.26,.02,0,.04,.02,.32)],
+moonwell:()=>[...RG(10,(a,b,t,i)=>AB(i%2?ST:ST2,a*.66,.35,b*.66,.44,.7,.34,{ry:-t+1.57})),AC('#9fd0ff',0,.5,0,1.15,.05,AG(1.9)),AC('#ffffff',.1,.54,-.05,.5,.03,AG(2.6)),...[-1,1].map(i=>AB(WD2,i*.66,1.3,0,.12,1.3,.12)),AB(WD,0,1.95,0,1.6,.12,.5)],
+moonpatch:()=>[AC('#bcd8ff',0,.012,0,.9,.02,AG(.9)),AC('#e6f2ff',.1,.016,0,.4,.02,AG(1.2))],
+// the goblin warrens
+cauldron:()=>[...RG(6,(a,b)=>AS('#5a5048',a*.62,.1,b*.62,.34,.24,.3)),...aflame(0,0,0,.6),AS('#2a2c30',0,.85,0,1.3,1.0,1.3),AT('#3c3f42',0,1.2,0,1.2,1.3,{rx:1.57}),AC('#8fd03a',0,1.2,0,1.0,.05,AG(1.5)),AS('#b8f05a',.2,1.24,.1,.2,.16,.2,AG(1.7)),AC(WD,-.3,1.6,0,.08,1,{rz:.3})],
+chopblock:()=>[AC(WD,0,.35,0,.9,.7),AC('#c9a06a',0,.71,0,.84,.03),AB('#8d99a4',.1,1.0,0,.5,.36,.05,{rz:.5}),AC(WD2,-.25,1.1,0,.08,.6,{rz:1}),AS('#c05a4a',-.15,.78,.2,.3,.14,.2)],
+sacks:()=>[AS('#a88a5a',0,.34,0,.8,.72,.7),AS('#8f7248',.5,.25,.2,.56,.5,.5),AC('#6b4526',0,.72,0,.24,.12),AS('#a88a5a',-.4,.22,.3,.5,.42,.46)],
+peel:()=>[AB('#c9843a',0,.02,0,.3,.03,.1,{ry:.6}),AB('#7aa84a',.2,.02,.16,.24,.03,.1,{ry:-.5}),AS('#e07a3a',-.2,.06,.1,.14)],
+stall:()=>[...atable(WD,1.6,.8,.75),...[-.74,.74].map(x=>AB(WD2,x,1.1,-.32,.1,2.2,.1)),...[0,1,2,3,4].map(i=>AB(i%2?'#e6dcc0':'#b04a3a',-.64+i*.32,2.1,0,.32,.06,1.1,{rx:.28})),...[[-.5,'#ff7a4a'],[-.1,'#5affc0'],[.3,'#d06aff'],[.6,'#ffd34d']].flatMap(([x,c])=>[AC('#e9dcc0',x,.9,.1,.1,.2),AS(c,x,1.04,.1,.3,.2,.3,AG(1.2))])],
+caps:()=>[AC('#cdbf98',0,.1,0,.09,.2),AS('#ff7a4a',0,.22,0,.32,.18,.32,AG(1.2)),AS('#5affc0',.22,.1,.12,.2,.12,.2,AG(1.4))],
+fence:()=>[...[-.6,0,.6].map(x=>AB(WD,x,.45,0,.12,.9,.1)),AB(WD2,0,.34,.06,1.5,.1,.06),AB(WD2,0,.68,.06,1.5,.1,.06)],
+ratflag:()=>[AC(WD2,0,1.1,0,.1,2.2),...[0,1,2].flatMap(j=>[0,1,2].map(i=>AB((i+j)%2?'#1e1c18':'#efe6c8',.18+i*.26,1.6+j*.22,0,.26,.22,.04))),AC(WD,0,.1,0,.9,.2),AS('#7a6a5a',.3,.3,.3,.34,.24,.46),AS('#7a6a5a',.3,.34,.56,.2),AC('#c98a8a',.3,.26,-.02,.04,.5,{rx:1.4})],
+track:()=>[AB('#5a4424',0,.012,0,.9,.02,.12),AB('#5a4424',.1,.012,.4,.9,.02,.12)],
+totem:()=>[AC(WD,0,1.0,0,.6,2.0),AB('#b04a3a',0,.5,.26,.5,.3,.14),AB('#efe6c8',0,.44,.34,.36,.08,.06),AB('#3f8a6a',0,1.1,.26,.56,.36,.14),...[-1,1].map(i=>AB('#ffe14a',i*.14,1.18,.34,.12,.12,.05,AG(1.8))),AB('#c9843a',0,1.7,.2,1.3,.16,.1),...askull(0,2.16,0,1.5),...[-1,1].map(i=>AK('#e6dcc0',i*.3,2.4,0,.14,.5,{rz:-i*.7}))],
+rack_:()=>[...[-.7,.7].map(x=>AB(WD2,x,.8,0,.12,1.6,.12)),AB(WD,0,1.5,0,1.6,.1,.12),AB(WD,0,.9,0,1.6,.1,.12),...askull(-.4,1.26,.06,1.2),...askull(.4,1.26,.06,1.2),AB('#8c5a3a',0,1.1,.06,.34,.7,.05),AB('#8d99a4',-.3,.55,.06,.1,.6,.04,{rz:.3}),AB('#8d99a4',.3,.55,.06,.1,.6,.04,{rz:-.3})],
+junk:()=>[AS('#5a4a36',0,.2,0,1.5,.9,1.4),AB('#8d99a4',.2,.7,.2,.6,.06,.4,{rz:.5,rx:.3}),AC(WD,-.35,.7,.1,.6,.1,{rx:1.1,rz:.4}),AB(WD,-.1,.8,-.3,.12,1.0,.12,{rz:-.6}),AT('#8d99a4',.4,.5,.45,.5,1.2,{ry:.7}),AB('#b04a3a',-.4,.35,.5,.4,.3,.3,{ry:.5}),AC('#c9a24a',.05,1.0,.05,.3,.3,{rz:.6})],
+cartwheel:()=>[AT(WD,0,.72,0,1.4,1.5,{rx:.2}),...[0,1,2].map(i=>AB(WD2,0,.72,0,.1,1.3,.08,{rz:i*1.047,rx:.2})),AC('#3c3f42',0,.72,.02,.28,.2,{rx:1.57})],
+scraps:()=>[AB('#8d99a4',0,.03,0,.4,.03,.2,{ry:.7}),AC('#b8833a',.24,.05,.14,.2,.06),AB(WD,-.2,.04,.2,.4,.06,.08,{ry:-.6})],
+toothchest:()=>[AB(WD,0,.34,0,1.2,.6,.8),AB('#3c3f42',0,.34,.41,.14,.3,.05),AB(WD2,0,.86,-.36,1.2,.5,.12,{rx:-.5}),...[-.4,-.15,.1,.36].flatMap((x,i)=>[AK('#fff6e0',x,.74,.1-i%2*.2,.2,.34,{rx:3.1}),AK('#efe0c0',x+.08,.7,-.1+i%2*.2,.18,.3,{rz:.6})])],
+teeth:()=>[AK('#fff6e0',0,.1,0,.12,.24,{rz:1.2}),AK('#efe0c0',.18,.08,.14,.1,.2,{rx:1.3}),AK('#fff6e0',-.16,.08,.1,.1,.2,{rz:-1.3})],
+cocoon:()=>[AS('#e0dcd0',0,1.1,0,.8,1.6,.7),...[.6,.9,1.2,1.5].map((y,i)=>AT('#f6f4ec',0,y,0,.66+(i%2)*.1,.7,{rx:1.57+(i%2?.2:-.2)})),AC('#f6f4ec',0,2.2,0,.06,.9),AB('#6a8a4a',.2,.34,.12,.14,.3,.14),AS('#f6f4ec',0,.06,0,1.1,.12,1.0)],
+web:()=>[...[0,1,2,3].map(i=>AB('#e6e4dc',0,.015,0,1.5,.012,.03,{ry:i*.785})),AT('#e6e4dc',0,.02,0,.7,.4,{rx:1.57}),AT('#e6e4dc',0,.02,0,1.2,.3,{rx:1.57})],
+drum:()=>[['taper',WD,0,.4,0,.8,.8,.8],AC('#e6d4a8',0,.8,0,.82,.06),AC('#b04a3a',0,.66,0,.86,.08),...RG(6,(a,b)=>AB('#e6d4a8',a*.4,.45,b*.4,.05,.5,.05))],
+bigdrum:()=>[AC('#7a3a24',0,.9,0,1.5,.7,{rx:1.57}),AC('#efe0b8',0,.9,.36,1.42,.05,{rx:1.57}),AT('#c9a24a',0,.9,.36,1.48,1,{}),AB('#b04a3a',0,.9,.4,.5,.5,.02,{rz:.785}),...[-1,1].map(i=>AB(WD2,i*.6,.3,0,.16,.7,.7)),AC(WD,.9,1.2,.3,.08,.9,{rz:.6}),AS('#e6d4a8',1.12,1.55,.3,.24)],
+nest:()=>[AC('#a8863f',0,.14,0,1.5,.28),AT('#c9a24a',0,.28,0,1.35,2.2,{rx:1.57}),AS('#8a5a4a',.1,.34,0,.8,.24,.6),AB('#6a8a4a',-.2,.4,.1,.7,.08,.6,{ry:.4})],
+strawp:()=>[0,1,2,3].map(i=>AB(i%2?'#d9b45a':'#b8924a',.1*i-.15,.02,.07*i-.1,.5,.02,.04,{ry:i*.9})),
+mudp:()=>[AC('#4a3218',0,.012,0,1.1,.02),AC('#5e4222',.3,.016,.2,.6,.02),AS('#7a5a30',-.2,.02,.1,.14,.08,.14)],
+tub:()=>[AC(WD,0,.38,0,1.6,.76),AC('#3c3f42',0,.6,0,1.64,.08),AC('#3c3f42',0,.2,0,1.64,.08),AC('#8a6a3c',0,.77,0,1.44,.03,AG(1.1)),AS('#a8865a',.3,.8,.2,.34,.16,.3),AS('#a8865a',-.25,.8,-.2,.24,.14,.24),AS('#7aa84a',-.1,.95,.25,.4),AK('#7aa84a',-.34,1.02,.25,.1,.3,{rz:1.3}),AK('#7aa84a',.14,1.02,.25,.1,.3,{rz:-1.3})],
+// the clockwork foundry
+toysoldier:()=>[AC('#2f6a4a',0,.08,0,.9,.16),...[-1,1].map(i=>AB('#1e2430',i*.14,.45,0,.2,.6,.24)),AB('#c0342a',0,1.05,0,.6,.66,.36),AB('#ffd34d',0,1.05,.19,.1,.6,.02),AS('#e8c09a',0,1.58,0,.4),AC('#1e2430',0,1.95,0,.4,.5),AB('#ffd34d',0,1.9,.2,.2,.16,.03),AB(WD,.42,1.1,.1,.08,1.4,.08)],
+giftbox:()=>[AB('#2f6ab0',0,.45,0,1.1,.9,1.1),AB('#ffd34d',0,.45,0,1.13,.92,.2),AB('#ffd34d',0,.45,0,.2,.92,1.13),AT('#ffd34d',-.2,1.06,0,.4,1.3,{ry:.6}),AT('#ffd34d',.2,1.06,0,.4,1.3,{ry:-.6})],
+cogs:()=>[AC(BR,0,.04,0,.5,.06),...[0,1,2].map(i=>AB(BR,0,.04,0,.64,.06,.12,{ry:i*1.047})),AC('#2a2c30',0,.06,0,.16,.06),AC('#8d99a4',.4,.04,.2,.26,.06)],
+boiler:()=>[AC('#8a4a34',0,1.1,0,1.3,1.8),AS('#8a4a34',0,2.0,0,1.3,.7,1.3),...[.4,1.1,1.8].map(y=>AC(BR,0,y,0,1.36,.1)),AB('#2a1a14',0,.6,.6,.6,.5,.16),AB('#ff8a2a',0,.6,.68,.44,.34,.06,AG(2.6)),AC('#efe6d0',0,1.45,.66,.4,.06,{rx:1.57}),AB('#ff3a2a',.06,1.5,.7,.04,.18,.02,AG(2)),AC(IR,.4,2.5,-.2,.24,.9)],
+pipes_:()=>[...[-.4,0,.4].map((x,i)=>AC(['#c07a2c','#8d99a4','#c07a2c'][i],x,.9+i*.2,0,.26,1.8+i*.4)),AT('#c0342a',0,1.0,.3,.5,1.4),AB(IR,0,.5,0,1.3,.1,.34)],
+oil:()=>[AC('#14161a',0,.012,0,1.2,.02),AC('#2a2c40',.1,.016,.1,.6,.02)],
+bigclock:()=>[AB('#5a3a24',0,.9,0,.9,1.8,.6),AC(BR,0,2.0,.1,1.5,.4,{rx:1.57}),AC('#fff6dc',0,2.0,.32,1.3,.04,AG(1.25,{rx:1.57})),...RG(12,(a,b)=>AB('#2a2018',a*.54,2+b*.54,.35,.06,.1,.02)),AB('#2a2018',.1,2.12,.36,.06,.5,.02,{rz:-.7}),AB('#2a2018',-.1,2.0,.36,.06,.36,.02,{rz:1.3}),AC('#ffd34d',0,.9,.32,.34,.04,{rx:1.57})],
+clock:()=>[AB('#5a3a24',0,.9,0,.7,1.8,.5),AB(WD2,0,.06,0,.86,.14,.6),AC('#fff6dc',0,1.45,.26,.52,.04,{rx:1.57}),AB('#2a2018',.04,1.52,.29,.04,.2,.02),AB('#2a2018',-.04,1.44,.29,.16,.04,.02),AK('#5a3a24',0,1.98,0,.8,.4),AC('#ffd34d',0,.8,.26,.2,.03,{rx:1.57})],
+coil:()=>[AC(IR,0,.15,0,.9,.3),AC('#3a2a24',0,.9,0,.24,1.4),...[.5,.75,1.0,1.25].map(y=>AT('#c07a2c',0,y,0,.52,1.3,{rx:1.57})),AS('#8d99a4',0,1.75,0,.6),AS('#8fe3ff',0,1.75,0,.66,.3,.66,AG(1.9)),AK('#dff6ff',.34,2.0,0,.08,.5,AG(2.6,{rz:-.8})),AK('#dff6ff',-.3,2.06,.1,.08,.44,AG(2.6,{rz:.7}))],
+spark_:()=>[AB('#8fe3ff',0,.02,0,.5,.02,.05,AG(2,{ry:.4})),AB('#dff6ff',.26,.02,.16,.34,.02,.04,AG(2.2,{ry:-.7}))],
+canteen:()=>[...atable('#8d99a4',1.5,.8,.7,IR),AC('#c0342a',-.45,.9,0,.26,.3),AC(BR,0,.86,.1,.36,.1),AC('#14161a',0,.92,.1,.3,.02),AC('#2f6ab0',.45,.94,-.1,.24,.36),AB('#8d99a4',.2,.8,.28,.4,.03,.06)],
+oilbarrel:()=>[AC('#2f6a78',0,.6,0,.9,1.2),...[.25,.6,.95].map(y=>AC('#24505c',0,y,0,.95,.06)),AB('#ffd34d',0,.6,.46,.34,.34,.03,{rz:.785}),AC('#14161a',.2,1.21,0,.18,.04)],
+scrap:()=>[AB('#5b6670',0,.25,0,1.2,.5,1.0,{ry:.3}),AB('#7a848c',.2,.65,.1,.8,.4,.6,{ry:-.4,rz:.2}),AC(BR,-.4,.7,.2,.6,.14,{rx:1,rz:.4}),AC('#8d99a4',.1,1.05,-.1,.16,.9,{rz:1.1}),AB('#8a4a34',-.2,.95,-.2,.5,.3,.3,{ry:.7,rx:.3}),AS('#ff3a2a',.5,.85,.4,.14,.14,.14,AG(1.8))],
+robotbust:()=>[AC(IR,0,.15,0,.9,.3),AB('#8d99a4',0,.65,0,.9,.6,.6),AB(BR,0,.7,.31,.4,.3,.04),AC(IR,0,1.02,0,.24,.2),AB('#a9b4bc',0,1.35,0,.66,.5,.56),...[-1,1].map(i=>AS('#14161a',i*.16,1.38,.28,.18,.18,.1)),AC(IR,0,1.75,0,.05,.34),AS('#ff3a2a',0,1.94,0,.12)],
+drafting:()=>[...[-1,1].map(i=>AB(WD2,i*.55,.5,0,.1,1,.5)),AB(WD,0,1.06,0,1.5,.08,1.0,{rx:.5}),AB('#2f6ab0',0,1.12,.02,1.2,.03,.8,{rx:.5}),AB('#dff0ff',-.2,1.15,.02,.5,.02,.04,{rx:.5}),AB('#dff0ff',.1,1.2,-.1,.04,.02,.4,{rx:.5}),AT('#dff0ff',.3,1.08,.14,.3,.3,{rx:2.07})],
+shelfm:()=>[...[-.75,.75].map(x=>AB(IR,x,.9,0,.08,1.8,.5)),...[.1,.7,1.3].map(y=>AB('#8d99a4',0,y,0,1.5,.06,.5)),...[-.5,-.2,.1,.4].flatMap((x,i)=>[AC('#efe6d0',x,.86,0,.16,.5,{rx:1.57}),AB(['#c0342a','#2f6ab0',BR,'#2f6a4a'][i],x,1.5,0,.24,.34,.34),AC(BR,x+.06,.24,0,.24,.2)])],
+magnet:()=>[AC(IR,0,.1,0,1.1,.2),AC(IR,0,.6,0,.3,1),...[-1,1].flatMap(i=>[AB('#c0342a',i*.5,1.5,0,.36,1.0,.4),AB('#e8eef2',i*.5,2.1,0,.38,.3,.42)]),AB('#c0342a',0,1.05,0,1.36,.4,.4),AT('#8fe3ff',0,2.2,0,.7,.4,AG(1.6))],
+battery:()=>[AC('#2a2c34',0,.7,0,.9,1.3),AC('#c07a2c',0,1.2,0,.92,.34),AC('#e8eef2',0,1.44,0,.3,.16),...[.35,.55,.75].map((y,i)=>AB(i<2?'#7dff8a':'#3a5a40',0,y,.45,.4,.13,.06,AG(i<2?2:1)))],
+robotidol:()=>[AB(ST2,0,.2,0,1.4,.4,1.2),AB(GLD,0,.8,0,.9,.8,.6),AB(GLD,0,1.5,0,.8,.6,.6),...[-1,1].flatMap(i=>[AS('#8fe3ff',i*.18,1.54,.3,.2,.2,.12,AG(2.4)),AB(GLD,i*.6,.9,.1,.2,.7,.24)]),AC(GLD,0,1.95,0,.06,.4),AS('#ff8a2a',0,2.18,0,.18,.18,.18,AG(2)),AB('#5a3a24',0,.5,.5,.5,.3,.2)],
+candlel:()=>[AC(IR,0,.1,0,.6,.2),AC('#8d99a4',0,.6,0,.14,.9),AS('#ffd9a0',0,1.2,0,.44,.5,.44,AG(2)),AC(BR,0,.98,0,.3,.1)],
+// the frozen keep
+icetable:()=>[...atable('#8fb8d0',1.5,1.0,.75,'#6f9fc0'),AS(SNW,-.4,.84,-.2,.6,.14,.5),AC(ICE2,.35,.95,.1,.2,.3,AG(1.1)),AC('#c9a24a',-.1,.9,.2,.3,.1),AS('#8c5a3a',-.1,.98,.2,.24,.14,.2),AK(ICE2,.6,.5,.48,.1,.4,{rx:3.14})],
+iceguest:()=>[AB('#6f9fc0',0,.3,0,.7,.6,.6),AB('#6f9fc0',0,1.0,-.28,.7,1.2,.1),AB('#7fb0d8',0,.9,0,.5,.7,.36,AG(1.05)),AS(ICE,0,1.42,0,.4,.42,.4,AG(1.1)),AB(ICE,.3,.95,.25,.14,.14,.5),AC('#c9a24a',.3,1.08,.5,.14,.2),AS(SNW,0,1.62,0,.42,.14,.42)],
+frost_:()=>[AC(SNW,0,.012,0,.9,.02),['spike',ICE2,.1,.14,0,.12,.34,.12,AG(1.3)],['spike',ICE,-.16,.1,.1,.1,.24,.1,AG(1.3)]],
+icesculpt:()=>[AB('#6f9fc0',0,.18,0,1.1,.36,1.1),AS(ICE,0,.8,0,.7,1,.6,AG(1.15)),AS(ICE2,0,1.45,.2,.42,.42,.5,AG(1.2)),AK('#e8b04a',0,1.42,.52,.12,.24,{rx:1.57}),...[-1,1].map(i=>['spike',ICE2,i*.6,1.2,-.1,.3,1.3,.14,AG(1.3,{rz:-i*.7})])],
+iceblock:()=>[AB(ICE,0,.5,0,1.1,1,.9,AG(1.05)),AB(ICE2,.1,1.14,0,.6,.3,.6,AG(1.1)),AB('#8d99a4',.6,1.1,.3,.08,.5,.05,{rz:-.5}),AC(WD,.76,1.36,.3,.1,.34,{rz:-.5})],
+shards_:()=>[['oct',ICE2,0,.07,0,.24,.18,.2,AG(1.3)],['oct',ICE,.24,.05,.14,.16,.12,.16,AG(1.3)],['oct',ICE,-.2,.05,.1,.14,.12,.18,AG(1.3)]],
+kennel:()=>[AB(WD,0,.5,-.05,1.2,1,1.0),AB('#14100e',0,.4,.46,.6,.7,.04),...[-1,1].map(i=>AB('#5a6a78',i*.38,1.18,0,.95,.1,1.2,{rz:-i*.6})),AS(SNW,0,1.44,0,.8,.2,1.1),AB('#c9a24a',0,.9,.48,.5,.14,.04)],
+dogbowl:()=>[['taper','#8d99a4',0,.14,0,1.1,.28,1.1],AC('#8c3a2a',0,.28,0,.8,.06),AC(bone,.2,.36,0,.1,.7,{rz:1.3}),AC('#59606a',.8,.05,.3,.1,.7,{rx:1.57,rz:.5})],
+armrack:()=>[...[-.7,.7].map(x=>AB(WD2,x,.9,0,.1,1.8,.12)),AB(WD,0,1.6,0,1.5,.1,.16),AB(WD,0,.3,0,1.5,.1,.16),...[-.45,-.15,.15,.45].flatMap((x,i)=>i%2?[AC(WD,x,1,.1,.07,1.8),AK('#cfe0ee',x,2.0,.1,.16,.4)]:[AB('#cfe0ee',x,1.15,.1,.12,1.2,.04),AB('#c9a24a',x,.56,.1,.34,.07,.08),AC(WD2,x,.4,.1,.08,.3)])],
+dummy:()=>[AC(WD2,0,.5,0,.14,1),AB(WD2,0,.06,0,.9,.12,.2),AB(WD2,0,.06,0,.2,.12,.9),AS('#c9a86a',0,1.15,0,.66,.9,.5),AB(WD2,0,1.3,0,1.5,.12,.12),AS('#c9a86a',0,1.76,0,.42),AT('#c0342a',0,1.15,.24,.4,.8),AS('#c0342a',0,1.15,.26,.12),AB('#cfe0ee',.3,1.0,.3,.06,.6,.03,{rx:.9})],
+iceflower:()=>[AC('#5a9a8f',0,.4,0,.08,.8),AS('#5a9a8f',.16,.3,0,.3,.08,.16,{rz:.5}),...RG(6,(a,b)=>AS(ICE,a*.2,.86,b*.2,.3,.16,.3,AG(1.2))),AS('#ff9ac8',0,.94,0,.22,.22,.22,AG(1.5)),...[[.36,.3],[-.34,.2]].flatMap(([x,z])=>[AC('#5a9a8f',x,.24,z,.06,.48),AS('#bfe0ff',x,.52,z,.28,.2,.28,AG(1.3))]),AS(SNW,0,.03,0,1.1,.1,1)],
+icetree:()=>[AC('#8fb8d0',0,.8,0,.24,1.6),...[[.5,1.5,.9],[-.5,1.6,-.9],[.3,1.9,.5],[-.25,2.0,-.4]].map(([x,y,r])=>AC('#8fb8d0',x*.7,y,0,.1,.9,{rz:-r})),...[[.7,1.9],[-.7,2.0],[.3,2.3],[-.25,2.4],[0,2.1]].flatMap(([x,y],i)=>[['oct',i%2?ICE2:'#9fd8ff',x,y,(i%3-1)*.2,.4,.5,.4,AG(1.5)]]),AS(SNW,0,.05,0,1.2,.2,1.1)],
+furpile:()=>[['#8c6a4a',.16],['#d9d2c4',.38],['#5a4638',.58],['#a8865a',.76],['#e9eef2',.92]].map(([c,y],i)=>AS(c,i%2*.08-.04,y,0,1.5-i*.12,.3,1.2-i*.08,{ry:i*.5})),
+furrack:()=>[...[-.7,.7].map(x=>AB(WD2,x,.9,0,.1,1.8,.1)),AB(WD,0,1.75,0,1.6,.1,.1),...[[-.42,'#8c6a4a'],[.02,'#d9d2c4'],[.44,'#5a4638']].flatMap(([x,c])=>[AB(c,x,1.2,.02,.38,1,.08),AB(c,x-.16,.66,.02,.1,.24,.07),AB(c,x+.16,.66,.02,.1,.24,.07)])],
+crates_:()=>[AB(WD,0,.4,0,.9,.8,.9),AB(WD2,0,.4,.46,.92,.12,.03,{rz:.7}),AB('#8a6a48',.1,1.08,0,.6,.56,.6,{ry:.4}),AS(SNW,.1,1.38,0,.6,.12,.6)],
+telescope:()=>[...RG(3,(a,b)=>AC(WD2,a*.34,.6,b*.34,.1,1.3,{rz:a*.45,rx:-b*.45})),AC(BR,0,1.24,0,.3,.2),AC(BR,0,1.6,.2,.4,1.4,{rx:.9}),AC('#c9d8e6',0,2.02,.76,.5,.2,{rx:.9}),AC('#bfe8ff',0,2.09,.86,.4,.05,AG(1.8,{rx:.9})),AC(IR,0,1.12,-.42,.24,.3,{rx:.9})],
+globe:()=>[AC(WD2,0,.1,0,.8,.2),AC(WD2,0,.5,0,.12,.7),AS('#2f5f9a',0,1.25,0,.9),AS('#5a9a6a',.16,1.35,.2,.5,.4,.6),AT(BR,0,1.25,0,1.1,1,{ry:.5})],
+starmap:()=>[AC('#1c2c58',0,.012,0,.9,.02),...[[0,0],[.24,.1],[-.2,.18],[.1,-.25],[-.26,-.12]].map(([x,z],i)=>['oct','#fff6c0',x,.03,z,.09,.04,.09,AG(2.4)])],
+icebench:()=>[AB(ICE,0,.44,0,1.4,.16,.5,AG(1.05)),...[-.5,.5].map(x=>AB('#8fb8d0',x,.2,0,.2,.4,.44)),AS(SNW,.3,.54,0,.6,.12,.46)],
+fishhut:()=>[AB('#7a5a4a',0,.7,0,1.4,1.4,1.2),AB('#2a1c18',.1,.55,.61,.5,1.0,.04),...[-1,1].map(i=>AB('#5a6a78',i*.44,1.62,0,1.05,.1,1.5,{rz:-i*.55})),AS(SNW,0,1.9,0,.9,.24,1.4),AB('#ffd98a',-.44,.9,.61,.3,.3,.04,AG(2)),AC(IR,.4,2.0,-.3,.18,.7)],
+icehole:()=>[AC('#0c2c48',0,.014,0,1.0,.02),AT(SNW,0,.03,0,1.1,.9,{rx:1.57}),AC(WD,.5,.4,0,.05,.9,{rz:-.5}),AB('#dfe8ee',.1,.42,0,.015,.8,.015)],
+fishrack:()=>[...[-.65,.65].map(x=>AB(WD2,x,.7,0,.1,1.4,.1)),AB(WD,0,1.36,0,1.5,.08,.08),...[-.44,-.15,.15,.44].flatMap((x,i)=>[AS(i%2?'#8fb0c8':'#c9a8a0',x,1.02,0,.2,.56,.1),AK(i%2?'#8fb0c8':'#c9a8a0',x,.68,0,.24,.2)])],
+sauna:()=>[AB('#5a4638',0,.3,0,1.3,.6,1.1),...[[0,0],[.34,.14],[-.34,.1],[.1,-.3],[-.16,.34],[.3,-.24]].map(([x,z],i)=>['oct',i%2?'#6a6470':'#ff8a4a',x,.74,z,.46,.36,.42,i%2?{}:AG(1.7)]),AC(WD,.8,.4,.3,.44,.5),AC('#9fd8ff',.8,.62,.3,.38,.04),AS('#ffffff',-.2,1.3,0,.6,.5,.5,AG(1.2)),AS('#ffffff',.2,1.75,.1,.44,.4,.4,AG(1.2))],
+bench_:()=>[AB('#a8764a',0,.44,0,1.6,.1,.5),AB('#a8764a',0,.84,-.24,1.6,.1,.3),...[-.64,.64].map(x=>AB(WD,x,.3,-.06,.1,.6,.6)),AB('#efe6d8',.4,.54,0,.4,.12,.36)],
+steamp:()=>[AS('#ffffff',0,.16,0,.5,.26,.4),AS('#eef6fa',.3,.12,.14,.34,.2,.3)],
+// the dragon's lair
+egg:()=>[AS('#4a2f2a',0,.08,0,1.3,.3,1.3),AS('#c0482a',0,.65,0,.8,1.1,.8),...[[.2,.8,.3],[-.2,.55,.34],[.05,1.0,.24],[-.28,.9,.18],[.3,.5,.22]].map(([x,y,z])=>AS('#ffb04a',x,y,z,.16,.18,.1,AG(1.5)))],
+bigegg:()=>[AS('#4a2f2a',0,.1,0,1.7,.4,1.7),AS('#7a2a4a',0,.95,0,1.2,1.7,1.2),...[[0,1.0,0],[.14,1.3,.5],[-.1,1.1,.3]].map(([y,a,r],i)=>AB('#ffe27a',.1*i,1.5-i*.26,.56-Math.abs(i-1)*.04,.05,.4,.04,AG(2.6,{rz:r+i*.9}))),AK('#ff8a2a',0,1.86,0,.2,.2,AG(2))],
+shellbits:()=>[AS('#c0482a',0,.06,0,.4,.16,.36),AS('#ffb04a',.24,.05,.14,.2,.1,.2)],
+countdesk:()=>[...atable('#5a2a1a',1.6,.9,.8,BAS),AB('#efe6c8',-.3,.88,.1,.5,.03,.4),...[[.3,0],[.5,.16],[.46,-.2]].flatMap(([x,z],i)=>[AC(GLD,x,.96+i*.05,z,.22,.2+i*.1,AG(1.3))]),AC(BR,-.1,1.3,-.2,.08,.9),AB(BR,-.1,1.7,-.2,.9,.06,.06,{rz:.15}),AC(GLD,-.52,1.34,-.2,.34,.05,AG(1.3)),AC(GLD,.32,1.5,-.2,.34,.05,AG(1.3))],
+coinstack:()=>[...[[0,0,1.0],[.4,.1,.6],[-.38,.16,.75],[.1,.42,.4],[-.1,-.4,.85]].map(([x,z,h],i)=>AC(i%2?'#ffd95a':GLD,x,h/2,z,.38,h,AG(1.25))),['oct','#ff3a5a',0,1.14,0,.26,.3,.26,AG(1.8)],AS('#e6a820',0,.06,0,1.5,.3,1.4,AG(1.1))],
+coins_:()=>[AC(GLD,0,.03,0,.24,.05,AG(1.3)),AC('#ffd95a',.24,.03,.12,.24,.05,AG(1.3)),AC(GLD,-.14,.03,.24,.24,.05,AG(1.3)),['oct','#4ae0ff',.1,.08,-.2,.14,.16,.14,AG(1.8)]],
+obsmirror:()=>[['oct','#1c1420',0,1.2,0,1.1,2.4,.34],['oct','#4a3a6a',0,1.25,.08,.8,1.9,.3,AG(1.2)],AB('#c9b8ff',-.1,1.5,.2,.05,.7,.02,AG(1.9,{rz:.4})),['oct',BAS,-.4,.2,.1,.6,.5,.5],['oct',BAS,.4,.16,.05,.5,.4,.5]],
+anvil:()=>[AC(BAS,0,.25,0,1.1,.5),AB(IR,0,.65,0,.5,.4,.4),AB('#6a727a',0,.98,0,1.2,.3,.56),AK('#6a727a',.78,1.0,0,.28,.6,{rz:-1.57}),AB('#ff8a2a',-.1,1.17,0,.6,.06,.18,AG(2.4)),AC(WD,-.3,1.5,.1,.08,.8,{rz:.6}),AB('#8d99a4',-.56,1.74,.1,.34,.22,.24,{rz:.6})],
+forge_:()=>[AB(BAS,0,.5,0,1.6,1.0,.9),AB('#2a1414',0,.7,.42,1.0,.6,.1),AB('#ff6a1a',0,.62,.46,.86,.4,.06,AG(2.4)),...aflame(-.2,.5,.44,.4),...aflame(.22,.5,.44,.34),['taper',BAS,0,1.5,-.1,1.2,1.0,.7],AB(BR,0,1.04,.05,1.7,.1,1.0)],
+armorstand:()=>[AC(WD2,0,.6,0,.12,1.2),AC(WD2,0,.06,0,.8,.12),AS('#b04a2a',0,1.2,0,.8,.8,.6),...[-.3,0,.3].map(x=>AK(GLD,x,1.5,-.2,.14,.4,{rx:-.5})),AS('#b04a2a',0,1.85,.1,.44,.4,.6),...[-1,1].map(i=>AK('#efe0c0',i*.18,2.1,-.1,.12,.5,{rx:-.6,rz:-i*.3}))],
+ember_:()=>[AB('#ff5a14',0,.012,0,.6,.02,.06,AG(2.4,{ry:.4})),['oct','#ff8a2a',.2,.05,.1,.12,.1,.12,AG(2)],['oct',BAS,-.16,.06,.1,.2,.14,.18]],
+tent:()=>[...[-1,1].map(i=>AB(i>0?'#7a6a3a':'#8c7a46',i*.4,.66,0,.06,1.6,1.4,{rz:i*.56})),AC(WD2,0,1.34,0,.08,1.6,{rx:1.57}),AB('#3a2a1c',0,.3,-.68,.9,.6,.04),AB('#8a3a22',.05,.12,.1,.5,.14,1.0)],
+campfire:()=>[...RG(8,(a,b)=>AS('#5a4a46',a*.6,.1,b*.6,.32,.24,.28)),...[0,1,2].map(i=>AC(WD2,0,.2,0,.16,1,{rx:1.3,ry:i*1.05})),...aflame(0,.14,0,.9),...aflame(.18,.12,.1,.5),...[-1,1].map(i=>AC(WD2,i*.66,.7,0,.08,1.4)),AC(WD2,0,1.36,0,.07,1.4,{rz:1.57}),AS('#2a2c30',0,1.12,0,.4,.36,.4)],
+bedroll:()=>[AB('#7a3a2a',0,.07,0,.6,.1,1.4),AB('#d9cba8',0,.13,-.54,.5,.12,.3),AB('#5a2a1e',0,.13,.3,.62,.04,.7)],
+pack_:()=>[AS('#6a5a3a',0,.45,0,.8,.9,.6),AC('#8a3a22',0,.95,0,.3,.8,{rz:1.57}),AB(WD2,0,.5,.3,.5,.3,.1),AB('#8d99a4',.5,.6,0,.1,1.2,.04,{rz:-.2}),AB('#c9a24a',.42,.26,0,.34,.07,.08,{rz:-.2})],
+cultpillar:()=>[['col6',BAS,0,.9,0,.7,1.8,.7],['col6','#ff5a1a',0,1.2,0,.73,.07,.73,AG(2.2)],['col6','#ff5a1a',0,.6,0,.73,.07,.73,AG(2.2)],AS('#8a1a14',0,1.9,0,.5,.3,.5),...aflame(0,1.96,0,.5)],
+cultaltar:()=>[AB(BAS,0,.35,0,1.5,.7,1.0),AB('#8a1a14',0,.73,0,1.0,.05,1.04),AK('#c9a24a',0,1.0,0,.4,.5,{rx:3.14}),AC('#ff5a1a',0,1.24,0,.44,.05,AG(2.4)),AB('#cfd8dc',.5,.8,.1,.07,.04,.6,{ry:.4}),...acandle(-.6,.72,.3,.24),...acandle(-.6,.72,-.3,.3),...acandle(.62,.72,-.34,.2)],
+rune:()=>[AT('#ff6a2a',0,.02,0,.8,.5,AG(1.8,{rx:1.57})),AB('#ff6a2a',0,.016,0,.06,.015,.6,AG(1.8)),AB('#ff6a2a',0,.016,0,.5,.015,.06,AG(1.8,{ry:.6}))],
+skincoil:()=>[AT('#b8704a',0,.3,0,1.5,2.4,{rx:1.57}),AT('#c9825a',0,.66,.05,1.1,2.2,{rx:1.4}),AT('#b8704a',.05,.98,0,.7,2,{rx:1.7}),...RG(7,(a,b)=>AK('#8a4a2a',a*.72,.56,b*.72,.14,.3,{rz:-a*.6,rx:b*.6})),AB('#c9825a',.6,.2,.6,.6,.06,.5,{ry:.7})],
+scales_:()=>[AS('#c0482a',0,.03,0,.36,.07,.3),AS('#8a2a1a',.22,.03,.14,.3,.07,.26),AS('#e0703a',-.16,.03,.16,.26,.07,.24)],
+bonetree:()=>[AC(bone,0,.7,0,.24,1.4),...[[.4,1.4,.8],[-.4,1.5,-.8],[.14,1.8,.25],[-.2,1.75,-.4]].map(([x,y,r])=>AC(bone,x,y,0,.12,.9,{rz:-r})),AC(bone,0,1.5,.34,.1,.8,{rx:.9}),...askull(.74,1.7,0,1),...askull(-.72,1.82,0,1),...askull(.2,2.2,.1,1),AS('#4a3a34',0,.06,0,1.1,.3,1)],
+firelily:()=>[AC('#5a3a24',0,.45,0,.09,.9),...RG(6,(a,b,t,i)=>AK(i%2?'#ff5a1a':'#ff8a2a',a*.22,1.05,b*.22,.24,.6,AG(1.8,{rz:-a*.8,rx:b*.8}))),AS('#ffe27a',0,1.0,0,.24,.3,.24,AG(2.6)),...[[.36,.24],[-.34,.3]].flatMap(([x,z])=>[AC('#5a3a24',x,.25,z,.07,.5),AK('#ff7a1a',x,.62,z,.26,.4,AG(1.9))])],
+crownstand:()=>[['col6',BAS,0,.5,0,.8,1.0,.8],AS('#8a1a14',0,1.08,0,.66,.2,.66),AC(GLD,0,1.28,0,.5,.18,AG(1.25)),...RG(6,(a,b,t,i)=>AK(GLD,a*.22,1.46,b*.22,.12,.26,AG(1.25))),['oct','#ff3a5a',0,1.3,.27,.12,.14,.08,AG(2)]],
+throne_:()=>[AB(BAS,0,.14,0,1.6,.28,1.4),AB('#5a2a20',0,.55,0,1.0,.6,.9),AB('#5a2a20',0,1.4,-.4,1.0,1.7,.2),AB('#8a1a14',0,.88,.04,.8,.1,.8),...[-1,1].flatMap(i=>[AB(GLD,i*.56,.95,.05,.14,.14,.9,AG(1.2)),AK('#efe0c0',i*.4,2.4,-.4,.2,.7,{rz:-i*.4})]),...askull(0,2.1,-.26,1.6)]};})();
+
 // ---------- 3D equipment: used for item icons and worn on the hero ----------
 const shift=(parts,x,y,z,sw,s=1)=>parts.map(([k,c,a,b,d,sx,sy,sz,o={}])=>[k,c,a*s+x,b*s+y,d*s+z,sx*s,sy*s,sz*s,sw?{...o,sw}:o]);
 const GOLD='#d9a441',STEEL='#b9c0c9',IRON='#59606a',HIDE='#5a3a22',BONEC='#ddd2b4',OAK='#5e3f24';
@@ -2911,6 +3133,7 @@ const THEME=[
 {name:'foundry',room:'#6f7a86',hall:'#8a6f4c',side:'#9a6a44',top:'#3f464e',void:'#07080a',sky:'#8fa6b8',ground:'#5a3420',sun:'#ffd0a0',si:.62,ai:.52,torch:'#ffb04a',lamp:'#ffc98a',pool:'#ff7a1a',pg:2.2,h:92,j:0,tex:['plate','grate','panel','plate'],sx:{8:['grate','#59626c'],12:['grate','#a07c50'],2:['belt','#6a7078'],3:['belt','#6a7078'],4:['belt','#6a7078'],5:['belt','#6a7078']}},
 {name:'keep',room:'#40609a',hall:'#3b5a92',side:'#46699c',top:'#7f9fcc',void:'#0a1428',sky:'#8fb0e0',ground:'#2f4a78',sun:'#cfdcff',si:.46,ai:.52,torch:'#5ad0ff',lamp:'#c4dcfa',pool:'#1f6aa8',pg:1.1,h:78,j:0,tex:['mosaic','flag','iceb','snow'],sx:{11:['snowf','#58779f'],6:['lake','#3f86c4'],10:['carpet','#27488c']}},
 {name:'lair',room:'#6a4a44',hall:'#54403c',side:'#5e2f24',top:'#33201c',void:'#1c0704',sky:'#e08a5a',ground:'#7a2a10',sun:'#ffb48a',si:.5,ai:.6,torch:'#ff7a2a',lamp:'#ffc48a',pool:'#ff5410',pg:2.1,h:110,j:16,tex:['basalt','scorch','rock','scorch'],sx:{13:['coins','#e8b02c'],14:['basalt','#7a5850']}}];
+AFLOOR.forEach((o,i)=>Object.assign(THEME[i].sx,o));
 let V=null;const UT={value:0};
 // molten rock that tiles without a seam: glowing plates with golden veins between them
 function lavaTex(){const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),im=x.createImageData(n,n),R=rngOf(4711),k=4,pt=[];for(let i=0;i<k*k;i++)pt.push([(i%k+.1+R()*.8)/k,((i/k|0)+.1+R()*.8)/k,R()]);
@@ -3091,6 +3314,7 @@ if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new 
 // scenery
 const still=lit({value:0}),fixed=(geo,list,s)=>{if(!list.length)return;const p=pool3(S,geo,still,list.length);for(const o of list)put(p,o.x,0,o.y,s*o.s,s*o.s,s*o.s,0,o.a,0);p.m.count=p.n};
 PROPM[q].forEach((f,k)=>fixed(build(f()),MAP.props.filter(p=>p.k==k),34));BITM[q].forEach((f,k)=>fixed(build(f()),MAP.bits.filter(p=>p.k==k),22));
+for(const m of new Set((MAP.furn||[]).map(o=>o.m)))fixed(build(AFURN[m]()),MAP.furn.filter(o=>o.m==m),30);
 fixed(build([['box','#4a3626',0,1.25,-.1,.16,.7,.16],['cone',t.torch,0,1.85,0,.3,.6,.3,{g:2}],['cone','#ffffff',0,1.78,.03,.14,.32,.14,{g:1.6}]]),MAP.lights.filter(l=>l.w).map(l=>({x:l.x,y:l.y,a:0,s:1})),22);
 // moving things
 const A={value:0};V.heroAmp=A;const FM=lit();
@@ -3475,6 +3699,7 @@ d_beads:()=>[...ringOf(16,.7,(x,z,t,i)=>['ball',i%4?'#7a2f1c':GOLD,x,.22+z*.8,0,
 d_hex:()=>[...[[-.36,-.4,0],[.38,-.4,.05],[0,.1,.1]].flatMap(([x,y,z],i)=>at([['tri','#2a2632',0,0,0,.01,.01,.01],['box','#3a3444',0,0,0,.86,.4,.6,D],['box','#4a4258',0,.2,0,.72,.08,.48,M],['box','#ff3a8a',0,.02,.31,.3,.05,.03,J(1.8)],['box','#ff3a8a',0,.02,.31,.05,.24,.03,J(1.8)]],x,y,z,0,.95)),...[[-.7,.55],[.7,.6],[0,.85]].map(([x,y])=>['oct','#ff3a8a',x,y,.1,.13,.2,.13,J(1.8)])],
 d_void:()=>[['swirl','#8a4aff',0,0,.12,2.0,2.0,1.6,J(1.5)],['ball','#0c0418',0,0,-.05,1.5,1.5,.5],['hoop','#c79bff',0,0,-.05,1.55,1.55,1.2,J(1.4)],...N(6).map(i=>['ball','#e6d0ff',Math.cos(i*1.05)*.95,Math.sin(i*1.05)*.95,.1,.1,.1,.1,J(1.8)])],
 essence:()=>[['star8','#ffd98a',0,0,-.05,1.5,1.5,.8,{rz:.39,...J(1.4)}],['star8','#fff4d0',0,0,.06,1.7,1.7,.7,J(1.5)],...orb('#ff9a2a',0,0,.22,.5),...[[-.72,.68,.3],[.74,.6,.36],[.62,-.72,.28]].map(([x,y,s])=>['star8','#ffe9a0',x,y,.1,s,s,.4,J(1.7)])],
+m_sigil:()=>[['hoop','#ffb84a',0,0,0,1.7,1.7,1.5,{m:'gold'}],['ball','#3a1410',0,0,-.06,1.45,1.45,.3,{m:'stone'}],['flamef','#ff5a14',0,.02,.12,.62,1.1,.3,J(1.5)],['flamef','#ffd86a',0,-.1,.2,.32,.62,.24,J(1.9)],...[0,1,2,3,4,5].map(i=>['ball','#ff9a3a',Math.cos(i*1.047)*.84,Math.sin(i*1.047)*.84,.1,.17,.17,.17,J(1.6)])],
 m_astral:()=>[...[[0,.05,1.7,0,.5],[-.45,-.25,1.0,.5,.38],[.45,-.25,1.0,-.5,.38]].map(([x,y,h,r,w])=>['shard','#a88aff',x,y,0,w,h,w,{rz:r,...J(1.35)}]),...[[-.6,.6],[.62,.5],[.1,-.2]].map(([x,y])=>['star8','#ffffff',x,y,.35,.3,.3,.3,J(1.8)])],
 m_void:()=>[['ball','#14062a',0,0,0,1.1,1.1,1.1,J(1.05)],['swirl','#c04aff',0,0,.5,1.0,1.0,1,J(1.7)],['hoop','#ff8adf',0,0,0,1.6,1.6,.9,{rx:1.2,...J(1.5)}],['hoop','#8a5aff',0,0,0,1.5,1.5,.9,{rx:1.2,ry:1,...J(1.5)}]],
 // --- merchant ---
@@ -3550,7 +3775,7 @@ const TOK=k=>'\uE000'+k+'\uE001';
 for(const k in ICON)ICON[k]=TOK(k);
 const tintOf=k=>GTINT[k]||'#6a5030',medalOf=k=>medal(k,tintOf(k)),medalAs=(k,c)=>medal(k,c);
 // material names double as save keys, so only what is shown changes
-const MATC={bones:'#8a7a5a'};const matKey=k=>{const m=k.match(EMOR);return m?EMO[m[0]]:k=='essence'?'essence':k=='astral shards'?'m_astral':k=='void cores'?'m_void':'unknown'},matName=k=>k.replace(EMOR,'').trim();
+const MATC={bones:'#8a7a5a'};const matKey=k=>{const m=k.match(EMOR);return m?EMO[m[0]]:k=='essence'?'essence':k=='astral shards'?'m_astral':k=='void cores'?'m_void':k=='ember sigils'?'m_sigil':'unknown'},matName=k=>k.replace(EMOR,'').trim();
 const matChip=(k,n,note='')=>`<span class="mt"><img alt="" src="${glyphPic(matKey(k))}"><span>${matName(k)}</span><b>${n}</b>${note}</span>`;
 
 // ---------- one icon for every subclass ability ----------
@@ -3749,6 +3974,7 @@ const now=l?wStats(k,l):{},nx=wStats(k,l+1);return`<small>${WDESC[k]||UP[k][1]}<
 
 // ---------- patch notes ----------
 const PNOTES=[
+['0.9.20','Fifty doors',[['New',['Fifty new rooms, ten for each dungeon. Every run furnishes a few of them: a chapel with a drowned bell, a rat racetrack, a clock hall, the Jarl\'s bathhouse, a dragon hatchery and many more.','Hex iron takes gear past +5, up to +7. Void silk takes it from there to +10.','Ember sigils: the final boss leaves one on Heroic and two on Mythic. Each offers three random enchantments with random strength for a piece of gear, and you pick one.','Legendary weapons can be made in the forge, from what shooters, champions and the final boss carry. You choose which one.','The merchant trades spare materials for gold or essence.']],['Changed',['Every material has a use now.']],['Fixed',['Save codes of players who had met many companions could not be read back. New codes always work, and most of the broken ones open again.']]]],
 ['0.9.19','Clear light',[['Fixed',['Lights in the opening story, on the title screen and at the camp have a smooth glow now instead of a dotted one.']]]],
 ['0.9.18','No rest for the curious',[['New',['A reminder on the main menu to copy your save code, with a button that takes you there.']],['Changed',['Secret guardians follow you three times as far. Lure one even further and it is back at its secret at once, where it waits and heals.','The Paladin in the skin The Unarmored has been training: a flat chest, a six-pack, rounder shoulders and elbows, and bunny slippers.']],['Fixed',['The glow under wall lights, the grave light and other lights is smooth now instead of dotted.','Feet no longer poke through the robes of the Wizard, Cleric, Druid, Warlock and Necromancer.']]]],
 ['0.9.17','Let us make a deal',[['New',['Six new bargains, nine in all. Trade a weapon for a stranger one, forget what you know, or wager all your gold on a roll of the bones.','Every run has at least one bargain stone.','Banish, in the merchant\'s permanent upgrades: 1000 gold a rank, up to three. Each rank lets you send one card away per run when you level up.','Big moments hit harder: the picture stops for a blink and shakes when a champion falls, a weapon evolves or a huge hit lands. Turn it off with Impact in the settings.']],['Changed',['The game stops when you step up to a bargain. A box shows what you give and what you gain, and you can walk away.']]]],
@@ -4295,7 +4521,8 @@ end(){for(let n=1;n<=4;n++){const q=2**(32-8*n),v=Math.ceil(this.lo/q)*q;if(v<=t
 tree(c,n,v){let r=1;for(let k=n-1;k>=0;k--)r=r*2+this.bit(c+'/'+r,(v>>k)&1);return r-(1<<n)}
 // any whole number: how many digits it has in binary, then the digits. keep says how many leading digits survive
 num(c,v,keep=60){v=Math.max(0,Math.round(+v||0));let g=0;while(2**g<=v)g++;let e=0;while(this.bit(c+'#'+e,g>e))e++;g=e;if(g<2)return g;const n=Math.min(g-1,keep),cut=g-1-n;let r=1,w=Math.floor(v/2**cut);for(let k=n-1;k>=0;k--){const b=Math.floor(w/2**k)%2;r=r*2+(n-k<2?this.bit(c+'~'+g,b):this.raw(1,b))}return cut?r*2**cut+2**(cut-1):r}
-str(c,s){const u=this.d?[]:[...new TextEncoder().encode(s||'')].slice(0,400),n=this.num(c+'L',u.length);if(n>400)throw 0;for(let i=0;i<n;i++)u[i]=this.tree(c+'C',8,u[i]);return new TextDecoder().decode(new Uint8Array(u))}
+// max: how many bytes may be written. names stay short, the rest of a save must never be cut
+str(c,s,max=400){const u=this.d?[]:[...new TextEncoder().encode(s||'')].slice(0,max),n=this.num(c+'L',u.length);if(n>max)throw 0;for(let i=0;i<n;i++)u[i]=this.tree(c+'C',8,u[i]);return new TextDecoder().decode(new Uint8Array(u))}
 // one of a list. -1 is none
 pick(c,L,v){const i=v==null?-1:L.indexOf(v)+0;let n=1;while(2**n<L.length+1)n++;const r=this.tree(c,n,i+1)-1;return r<0?undefined:L[r]}}
 // how a table is made: run this in a test page and store the result
@@ -4343,10 +4570,15 @@ putLocks=m=>{if(typeof m.lks!='string')return;for(const q of m.lks.split(',')){c
 // how far each subclass trial has come. the table only knows the first set of trials, so newer goals travel as a short list
 const takeRecs=m=>{const o=[];HK_().forEach((h,i)=>{const r=(((m.hl||{})[h]||{}).rec)||{};for(const j of [0,1]){const k=SUB(h,j).key,v=Math.floor(r[k]||0);if(v&&!((m.sk||{})[h]||{})[j]&&PTAB[1].RK[h][j]!=k)o.push(i+'.'+k+'.'+v)}if(h=='paladin')for(let q=0;q<5;q++)if(r['hw'+q])o.push(i+'.hw'+q+'.1')});return o.join()},
 putRecs=m=>{if(typeof m.rcx!='string')return;for(const q of m.rcx.split(',')){const [i,k,v]=q.split('.'),h=HK_()[+i];if(!h||!/^[a-z]+\d?$/.test(k))continue;const l=(m.hl||={})[h]||={};(l.rec||={})[k]=+v||0}delete m.rcx};
-function packBytes(){const m=JSON.parse(JSON.stringify(meta));const lks=takeLocks(m);if(lks)m.lks=lks;const rc=takeRecs(m);if(rc)m.rcx=rc;m.QV_=QV;const once=x=>{const C=new Packer;walk(C,m);const k=Object.keys(x);C.bit('rest',k.length?1:0);if(k.length)C.str('rest',JSON.stringify(x));return C.end()};
+// up to version 0.9.19 the rest was cut after 400 bytes, which left codes that could not be read. what is still whole in them is used
+const RESTMAX=2e5,mendJson=s=>{try{return JSON.parse(s)}catch(e){for(let i=s.length;i>1;i--){if(s[i]!=','&&i!=s.length)continue;for(const t of ['}','}}'])try{return JSON.parse(s.slice(0,i)+t)}catch(e){}}return{}}};
+// materials the table does not know, and open sigil offers, kept as places like the locks
+const takeExtra=m=>{const o={m:{},o:{}},P_=(x,k)=>{if(x&&x.of){o.o[k]=x.of;delete x.of}};for(const k in m.mats||{})if(!PTAB[1].MT.includes(k)){if(m.mats[k])o.m[k]=m.mats[k];delete m.mats[k]}HK_().forEach((h,i)=>{((m.bag||{})[h]||[]).forEach((x,j)=>P_(x,i+'.'+j));for(const s in (m.gear||{})[h]||{})P_(m.gear[h][s],i+'.'+SLOTS.indexOf(s)+'w')});return Object.keys(o.m).length||Object.keys(o.o).length?o:0},
+putExtra=m=>{const o=m.xtr;if(!o)return;delete m.xtr;for(const k in o.m||{})(m.mats||={})[k]=+o.m[k]||0;for(const q in o.o||{}){const [i,j]=q.split('.'),h=HK_()[+i],x=h&&(j.endsWith('w')?((m.gear||{})[h]||{})[SLOTS[parseInt(j)]]:((m.bag||{})[h]||[])[+j]),f=o.o[q];if(x&&f&&Array.isArray(f.l)&&f.l.every(p=>Array.isArray(p)&&PROPS[p[0]])&&f.i>=-1&&f.i<(x.a||[]).length)x.of=f}};
+function packBytes(){const m=JSON.parse(JSON.stringify(meta));const ex=takeExtra(m);if(ex)m.xtr=ex;const lks=takeLocks(m);if(lks)m.lks=lks;const rc=takeRecs(m);if(rc)m.rcx=rc;m.QV_=QV;const once=x=>{const C=new Packer;walk(C,m);const k=Object.keys(x);C.bit('rest',k.length?1:0);if(k.length)C.str('rest',JSON.stringify(x),RESTMAX);return C.end()};
 // anything the walk does not know, or did not bring back exactly, is added as plain text, so nothing is ever lost without a trace
 const rest={};for(const k in m)if(k!='QV_'&&!PKEYS.includes(k)&&!PSKIP.includes(k))rest[k]=m[k];const back=walk(new Packer(once(rest)),{});for(const k of ['hero','pts','embers','name','dc','clear','sec','perm','chal','songs','pals','skins','clue','items','lore','known','mats','fxp','palk','sq','gear','bag','build','sk','skin','codex','found'])if(plainJ(m[k]??0)!=plainJ(back[k]??0))rest[k]=m[k];packBytes.rest=Object.keys(rest);return once(rest)}
-function unpackBytes(b,ver=PVER){const C=new Packer(b),m=walk(C,{},ver);if(C.bit('rest',0))Object.assign(m,JSON.parse(C.str('rest','')));putLocks(m);putRecs(m);m.best=Math.max(0,...Object.values(m.st));m.tree={};
+function unpackBytes(b,ver=PVER){const C=new Packer(b),m=walk(C,{},ver);if(C.bit('rest',0))Object.assign(m,mendJson(C.str('rest','',RESTMAX)));putExtra(m);putLocks(m);putRecs(m);m.best=Math.max(0,...Object.values(m.st));m.tree={};
 // quest progress is counted from totals, so the starting marks are set again from the totals that came back
 if(m.dq){const keep=meta;meta=m;for(const k in {stat:1,life:1})m[k]={...m[k]};m.stat={kills:0,runs:0,boss:0,crafts:0,level:0,wins:0,...m.stat};m.life={steps:0,gold:0,time:0,crates:0,crits:0,afx:0,evos:0,guards:0,rooms:0,...m.life};try{for(const q of m.dq.list){q.b=q.k=='level'?0:QV(q.k,q.a)-q.p;delete q.p}}finally{meta=keep}}return m}
 
@@ -4443,24 +4675,34 @@ function swapTo(i,fresh,stay){if(!stay)save();const keep={opt:{...meta.opt},vol:
 const propList=x=>(x.a||[]).map(a=>`<div class="prop">${propText(a)}</div>`).join('');
 let WAKE=null;// the property that just woke up, shown once
 // everything that can be done to one item. used here and on the equipment screen
-function improve(x,done){const en=x.e+1,L=[],note=t=>{WAKE=[x,t]};
-L.push(btn(x.e>=5?'Fully enchanted':`✨ Enchant to +${en}<small>${en} essence, 100 gold${(x.a||[]).length<PROPMAX?`. ${Math.round(PROPCH*100)}% chance of a property`:''}</small>`,()=>{meta.mats.essence-=en;meta.embers-=100;const p=enchant(x);note(p?`A property woke up: ${propText(p)}`:`Enchanted to +${x.e}`);save();sfx(p?'secret':'enchant');done()},'',x.e>=5||meta.mats.essence<en||meta.embers<100));
+function improve(x,done){const en=x.e+1,L=[],note=t=>{WAKE=[x,t]},ec=x.e<ENMAX?enchCost(x):{};
+// an open sigil comes before everything else
+if(x.of){x.of.l.forEach((p,n)=>L.push(btn(`<b>${propText(p)}</b><small>${x.of.i<0?'Add this enchantment':`Replaces: ${propText(x.a[x.of.i])}`}</small>`,()=>{takeSigil(x,n);note(`Chosen: ${propText(p)}`);save();sfx('secret');done()},'go')));if(x.of.i>=0)L.push(btn('Keep the old one<small>The sigil is spent either way</small>',()=>{takeSigil(x,-1);save();done()}));return L}
+L.push(btn(x.e>=ENMAX?'Fully enchanted':`✨ Enchant to +${en}<small>${ec.es} essence, ${ec.g} gold${ec.m?`, ${ec.c} ${matName(ec.m)} (you have ${meta.mats[ec.m]||0})`:''}${(x.a||[]).length<PROPMAX?`. ${Math.round(PROPCH*100)}% chance of a property`:''}</small>`,()=>{payEnch(x);const p=enchant(x);note(p?`A property woke up: ${propText(p)}`:`Enchanted to +${x.e}`);save();sfx(p?'secret':'enchant');done()},'',!canEnch(x)));
+if(meta.mats[SIGIL]||meta.dc[0]>0){const has=meta.mats[SIGIL]||0,A=x.a||[],t=`1 ${SIGIL.slice(0,-1)} (you have ${has}). Choose one of three`,go=i=>()=>{drawSigil(x,i);save();sfx('enchant');done()};if(A.length<PROPMAX)L.push(btn(`Choose an enchantment<small>${t}</small>`,go(-1),'',!has));else A.forEach((a,i)=>L.push(btn(`Replace "${propText(a)}"<small>${t}</small>`,go(i),'',!has)))}
 if(x.e>=3||(x.a||[]).length){const c=recastCost(x),has=(x.a||[]).length;L.push(btn(`🎲 ${has?'Change its properties':'Wake a property'}<small>${c.es} essence, ${c.g} gold. Random</small>`,()=>{meta.mats.essence-=c.es;meta.embers-=c.g;recast(x);note(`New: ${x.a.map(propText).join(', ')}`);save();sfx('enchant');done()},'',meta.mats.essence<c.es||meta.embers<c.g))}
 if(x.sig==null&&x.leg==null&&x.r<6){const k=x.r<4?'astral shards':'void cores',c=x.r<4?3:2;if(meta.mats[k]||meta.dc[0]>1)L.push(btn(`🌌 Raise to ${RAR[x.r+1][0]}: ${c} ${k}<small>Item level ${ilvl(x)} to ${ilvl({...x,r:x.r+1})}</small>`,()=>{meta.mats[k]-=c;x.r++;save();sfx('enchant');done()},'',!(meta.mats[k]>=c)))}
 return L}
 const takeWake=x=>{if(!WAKE||WAKE[0]!=x)return'';const t=WAKE[1];WAKE=null;return`<div class="good">${t}</div>`};
-let FS=null,FM_=0,FK=null,FT='craft',FNEW=null;
+let FL=0,FS=null,FM_=0,FK=null,FT='craft',FNEW=null;
 // chance that an ordinary craft beats a given strength
 const beats=(stage,v)=>{let p=1,s=0;for(let r=0;r<7;r++){const up=r<6?Math.min(1,RARE[r]*LUCK[meta.diff]):0,here=p*(1-up);if(val({pl:1,q:Math.min(6,stage+meta.diff),r,e:0})>v)s+=here;p*=up}return s};
 const statLines=(x,vs)=>{const v=val(x),at=attrs(x),o=vs?attrs(vs):[],w=vs?val(vs):0;return at.map(a=>{const d=v-(o.includes(a)?w:0);return`<div>+${v} ${STAT[a][0]}${vs!==undefined?` <span class="${d>=0?'good':'bad'}">${d>=0?'+':''}${d}</span>`:''}</div>`}).join('')+(vs?o.filter(a=>!at.includes(a)).map(a=>`<div class="bad">-${w} ${STAT[a][0]}</div>`).join(''):'')};
 const nextBonus=(k,n)=>{const d=SETDEF[k],b=d.b.find(([m])=>m>n);return b?`${b[0]} worn: ${stText(b[1])}`:d.p&&n<d.p[0]?`${d.p[0]} worn: ${d.p[1]}. ${d.p[2]}`:'Every bonus is active'};
+// a legendary weapon of one's own choice. it takes the drops that nothing else asks for, so beating a boss again is worth it
+const legNeed=i=>{const S=STAGES[i][4],o={};for(const [k,c] of [[S[5][2],25],[S[4][2],10],...CHAMP[i].map(c=>[c.drop,16])])o[k]=Math.max(o[k]||0,c);return o};
+function forgeLeg(i){const need=legNeed(i),cost=4000*(i+1),es=20+5*i,full=bagOf().length>=bagMax(),ok=!full&&meta.embers>=cost&&meta.mats.essence>=es&&Object.entries(need).every(([k,c])=>(meta.mats[k]||0)>=c);
+col().append(btn('‹ Other crafts',()=>{FL=0;forge()}));chips(STAGES.map((s,j)=>[j,open_(j)?s[0]:'🔒 '+s[0],!open_(j)]),i,j=>{FS=j;forge()});
+html(`<div class="mts">${Object.entries(need).map(([k,c])=>matChip(k,(meta.mats[k]||0)+' / '+c)).join('')}${matChip('essence',meta.mats.essence+' / '+es)}</div><p class="sm">Shooters drop the first, the final boss the second, champions the rest. Each weapon costs ${nice(cost)} gold.</p>`);
+for(const l of LEG.filter(l=>l.s==i))col().append(btn(`<div class="card">${itemPic({slot:'Weapon',leg:l.id})}<span><b style="color:#ff9a3a">${l.name}</b><small>${l.pn}: ${l.pd}</small></span></div>`,()=>{for(const k in need)meta.mats[k]-=need[k];meta.embers-=cost;meta.mats.essence-=es;const x={slot:'Weapon',leg:l.id,s:l.s,r:4,f:0,e:0};bagOf().push(x);codex(x);meta.stat.crafts++;FNEW=x;save();sfx('legend');forge();ui.scrollTop=0},'wide',!ok));if(full)html('<p class="bad">Your backpack is full</p>')}
 function forge(note){state='forge';header('Forge');strip(()=>{FNEW=null;forge()});const w=who(),worst=()=>SLOTS.slice().sort((a,b)=>(w[a]?val(w[a]):-1)-(w[b]?val(w[b]):-1))[0];if(!SLOTS.includes(FK))FK=worst();if(FS==null||!open_(FS))FS=meta.stage;if(FNEW&&!bagOf().includes(FNEW)&&!Object.values(w).includes(FNEW))FNEW=null;
 const low=worst(),sets=Object.entries(setsWorn()).sort((a,b)=>b[1]-a[1]);
 pane('a');html(`<div class="wk">${SLOTS.map(k=>`<div>${cell_(w[k],k,`data-fs="${k}" aria-label="${k}"`,FK==k)}<span>${k}</span></div>`).join('')}</div>${sets.length?`<div class="setrow">${sets.map(([k,n])=>`<span>${markPic(k)?`<img alt="" src="${markPic(k)}">`:''}${SETDEF[k].name} ${n}/${SETDEF[k].pieces.length}</span>`).join('')}</div>`:''}`);
 ui.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{FK=b.dataset.fs;FNEW=null;sfx('click');forge()});
 chips([['craft','Craft new'],['improve','Improve what you wear']],FT,k=>{FT=k;FNEW=null;forge()});
 const cur=w[FK],i=FS;pane('b');
-if(FT=='improve'){if(!cur){html(`<p>You wear nothing in this slot. Craft something for it first.</p>`)}else{html(`<div class="tip" style="border-color:${colorOf(cur)}"><div class="card">${itemPic(cur)}<div><b style="color:${colorOf(cur)};font-size:18px">${itemName(cur)}${cur.e?' +'+cur.e:''}</b><div class="gold">Item level ${ilvl(cur)}</div>${statLines(cur)}${propList(cur)}</div></div>${takeWake(cur)}</div><div class="mts">${matChip('essence',meta.mats.essence)}${['astral shards','void cores'].filter(k=>meta.mats[k]).map(k=>matChip(k,meta.mats[k])).join('')}</div>`);const L=improve(cur,()=>forge());L.forEach(b=>b.className='wide');col().append(...L);html(`<p class="sm">An item can hold ${PROPMAX} properties. They are small, but they add up across twelve pieces.</p>`)}}
+if(FT=='improve'){if(!cur){html(`<p>You wear nothing in this slot. Craft something for it first.</p>`)}else{html(`<div class="tip" style="border-color:${colorOf(cur)}"><div class="card">${itemPic(cur)}<div><b style="color:${colorOf(cur)};font-size:18px">${itemName(cur)}${cur.e?' +'+cur.e:''}</b><div class="gold">Item level ${ilvl(cur)}</div>${statLines(cur)}${propList(cur)}</div></div>${takeWake(cur)}</div><div class="mts">${matChip('essence',meta.mats.essence)}${['astral shards','void cores',HEXI,SILK,SIGIL].filter(k=>meta.mats[k]).map(k=>matChip(k,meta.mats[k])).join('')}</div>`);const L=improve(cur,()=>forge());L.forEach(b=>b.className=b.className=='go'?'wide go':'wide');col().append(...L);html(`<p class="sm">An item can hold ${PROPMAX} properties. They are small, but they add up across twelve pieces.</p>`)}}
+else if(FL&&FK=='Weapon'&&!FNEW)forgeLeg(i);
 else{const need=STAGES[i][4].slice(0,3).map(m=>m[2]),full=bagOf().length>=bagMax(),c=FM_?12+4*i:2+i,cost=FM_?600*(i+1):40*(i+1),es=FM_?5+2*i:0,ok=need.every(k=>meta.mats[k]>=c)&&meta.embers>=cost&&meta.mats.essence>=es&&!full,q=Math.min(6,i+meta.diff),cv=cur?val(cur):0;
 // the result of the last craft, next to what it would replace
 if(FNEW){const x=FNEW,on=w[FK]==x;html(`<div class="tip fresh" style="border-color:${colorOf(x)}"><div class="card">${itemPic(x)}<div><b style="color:${colorOf(x)};font-size:18px">${itemName(x)}</b><div class="gold">${RAR[rar(x)][0]}, item level ${ilvl(x)}${cur&&!on?` <span class="${val(x)>=cv?'good':'bad'}">(${ilvl(x)>=ilvl(cur)?'+':''}${ilvl(x)-ilvl(cur)})</span>`:''}</div>${statLines(x,on?undefined:cur||null)}${on?'<div class="good">You are wearing it</div>':''}</div></div><div class="row" id="fnew"></div></div>`);
@@ -4468,7 +4710,7 @@ if(!on)$('fnew').append(btn(cur?'Wear it instead':'Wear it',()=>{equip(bagOf().i
 const s0={slot:FK,s:i,q,r:FM_?3:0,f:0,e:0,...(FM_?{}:{pl:1})},pv=FM_?setCount(i):0,has=cur&&setKey(cur)===i&&FM_,pct=Math.round(beats(i,cv)*100);
 html(`<div class="vs"><div><h4>You wear</h4>${cell_(cur,FK,'','')}${cur?`<b style="color:${colorOf(cur)}">${itemName(cur)}${cur.e?' +'+cur.e:''}</b><div class="gold">Item level ${ilvl(cur)}</div>${statLines(cur)}${propList(cur)}${setKey(cur)!=null?`<span class="sm">${SETDEF[setKey(cur)].name}, ${setCount(setKey(cur))} worn</span>`:''}`:'<b>Nothing</b>'}</div>
 <div><h4>You would craft</h4>${cell_(s0,FK,'','')}<b style="color:${FM_?RAR[3][1]:'#f4e9d0'}">${FM_?`${SETS[i]} ${FK}`:`${STAGES[i][0].replace(/^The /,'')} ${FK.toLowerCase()}`}</b><div class="gold">${FM_?`Item level ${ilvl(s0)}`:`Item level ${ilvl(s0)} and up`}${FM_&&cur&&!has?` <span class="${ilvl(s0)>=ilvl(cur)?'good':'bad'}">(${ilvl(s0)>=ilvl(cur)?'+':''}${ilvl(s0)-ilvl(cur)})</span>`:''}</div>${FM_?`<div>Two random stats, +${val(s0)}</div><span class="sm">${has?'You already wear this piece':`You wear ${pv} of ${SETDEF[i].pieces.length}. ${nextBonus(i,pv)}`}</span>`:`<div>Two random stats</div><div class="${pct>=50?'good':pct<15?'bad':''}">${pct>99?'Always':pct<1?'Almost never':pct+'% chance to be'} better than yours</div><span class="sm">Luck decides the rarity</span>`}</div></div>`);
-grid('g2',[btn('Ordinary<small>Cheap, random rarity</small>',()=>{FM_=0;FNEW=null;forge()},FM_?'':'go'),btn(`${SETS[i]} set<small>Costly, set bonuses</small>`,()=>{FM_=1;FNEW=null;forge()},FM_?'go':'')]);
+grid('g2',[btn('Ordinary<small>Cheap, random rarity</small>',()=>{FL=0;FM_=0;FNEW=null;forge()},FM_?'':'go'),btn(`${SETS[i]} set<small>Costly, set bonuses</small>`,()=>{FL=0;FM_=1;FNEW=null;forge()},FM_?'go':'')]);if(FK=='Weapon')col().append(btn('Legendary weapon<small>Made from what shooters, champions and the final boss carry</small>',()=>{FL=1;FNEW=null;forge()},'wide'));
 chips(STAGES.map((s,j)=>[j,open_(j)?s[0]:'🔒 '+s[0],!open_(j)]),i,j=>{FS=j;FNEW=null;forge()});
 html(`<div class="mts">${need.map(k=>matChip(k,(meta.mats[k]||0)+' / '+c)).join('')}${es?matChip('essence',meta.mats.essence+' / '+es):''}</div>`);
 col().append(btn(full?'Your backpack is full':`Craft ${FK.toLowerCase()}<small>${nice(cost)} gold</small>`,()=>{for(const m of need)meta.mats[m]-=c;meta.embers-=cost;meta.mats.essence-=es;const x=roll(i,FK);if(FM_){delete x.pl;x.r=3}bagOf().push(x);codex(x);meta.stat.crafts++;FNEW=x;save();sfx('forge');forge();ui.scrollTop=0},'wide big',!ok));
@@ -4496,7 +4738,7 @@ delete P.foes_;delete P.gems_}
 // called every frame while playing
 function keepRun(dt){if((RUNT-=dt)<=0){RUNT=6;saveRun()}}
 // puts the world back as it was. returns false when that is not possible, for instance because the dungeons changed since
-function loadRun(o){P=null;if(!o||o.v!=RUNV||!HEROES[o.h]||!STAGES[o.q])return false;if(o.tut)TUTKEEP=JSON.stringify(meta);meta.hero=o.h;meta.stage=o.q;meta.diff=o.d;calc();MAP=o.tut?genTut():gen(o.q,o.seed);const same=mapSum()==o.sum;
+function loadRun(o){P=null;if(!o||o.v!=RUNV||!HEROES[o.h]||!STAGES[o.q])return false;if(o.tut)TUTKEEP=JSON.stringify(meta);meta.hero=o.h;meta.stage=o.q;meta.diff=o.d;calc();MAP=o.tut?genTut():gen(o.q,o.seed);if(!o.tut&&mapSum()!=o.sum)MAP=gen(o.q,o.seed,1);const same=mapSum()==o.sum;
 if(same){const s=atob(o.seen);for(let i=0;i<MAP.seen.length;i++)MAP.seen[i]=s.charCodeAt(i>>3)>>(i&7)&1}FLOW=null;
 P=unflat(o.L);P.st=o.tut?tutNames():STAGES[o.q];P.later=[];P.sweeps=[];P.extra=[];P.moths=[];P.eshots=[];P.vis=[];P.visT=0;P.flowT=0;
 for(const k in P)if(Array.isArray(P[k]))for(const o of P[k])if(o&&o.k=='tide'&&!o.seen)o.seen=new Set;// the list of who the wave has hit is not stored
@@ -4736,7 +4978,7 @@ function collection(){state='collection';header('Collection');chips([['class','C
 const card=k=>{const d=SETDEF[k],c=setsWorn()[k]||0;return`<div class="tip" style="border-color:${d.c1}"><div class="card">${markPic(k)?`<img class="cmk" alt="" src="${markPic(k)}">`:''}<b style="font-size:17px">${d.name}</b></div><p>${d.id===+d.id?`Fits every hero. Crafted at the Forge, or a rare drop in the ${STAGES[d.id][0].replace(/^The /,'')}`:d.cls?`${TIER[d.tier]} set, ${HEROES[d.cls][0]} only. ${['Drops in the first two dungeons','Drops in the Clockwork foundry and Frozen keep, or earlier on Mythic','Drops in the Dragon\'s lair, or the Frozen keep on Mythic'][d.tier]}`:d.lore+' Any hero can wear it, and any dungeon can drop it'}</p><div class="pcs">${d.pieces.map(p=>`<span class="${has(k,p)?'':'miss'}">${itemPic({slot:p,...(d.id===+d.id?{s:d.id}:{set:k,s:0})})}</span>`).join('')}</div>${d.b.map(([m,o])=>`<div class="${c>=m?'good':''}">${m} worn: ${stText(o)}</div>`).join('')}<div class="${c>=d.p[0]?'good':''}">${d.p[0]} worn: <b>${d.p[1]}</b>. ${d.p[2]}</div></div>`};
 const odds=`Each piece of gear from a boss, hoard or event room has a ${SETCH.map((c,i)=>+(c*100).toFixed(1)+'% chance on '+DIFF[i]).join(', ')} to belong to a set.`;
 if(CT=='class')html(`<p>Only the ${HEROES[h][0]} can wear these. ${odds}</p>`+[0,1,2].map(i=>card(h+i)).join(''));if(CT=='dungeon')html('<p>Any hero can wear these. Craft them at the Forge, or find them as rare drops.</p>'+[0,1,2,3,4].map(card).join(''));if(CT=='odd')html(`<p>Any hero can wear these. ${odds}</p>`+Object.keys(WSETS).map(card).join(''));
-if(CT=='leg')html(`<p>Only final bosses carry them. Chance per final boss: ${LEGC.map((c,i)=>c*100+'% on '+DIFF[i]).join(', ')}. Each is made for its own dungeon and the one after it.</p>`+LEG.map(l=>meta.codex['L'+l.id]?`<div class="tip card" style="border-color:#ff8000">${itemPic({slot:'Weapon',leg:l.id})}<div><b style="color:#ff9a3a">${l.name}</b><p>${l.pn}: ${l.pd}</p></div></div>`:`<div class="tip card" style="border-color:#463b2c"><span class="miss">${itemPic({slot:'Weapon',leg:l.id})}</span><p>Undiscovered. Carried by ${STAGES[l.s][4][4][1]}</p></div>`).join(''))}
+if(CT=='leg')html(`<p>Final bosses carry them, and the forge can make them from rare drops. Chance per final boss: ${LEGC.map((c,i)=>c*100+'% on '+DIFF[i]).join(', ')}. Each is made for its own dungeon and the one after it.</p>`+LEG.map(l=>meta.codex['L'+l.id]?`<div class="tip card" style="border-color:#ff8000">${itemPic({slot:'Weapon',leg:l.id})}<div><b style="color:#ff9a3a">${l.name}</b><p>${l.pn}: ${l.pd}</p></div></div>`:`<div class="tip card" style="border-color:#463b2c"><span class="miss">${itemPic({slot:'Weapon',leg:l.id})}</span><p>Undiscovered. Carried by ${STAGES[l.s][4][4][1]}</p></div>`).join(''))}
 const tuneFrom=k=>{const w=TUNES[k][1];return w=='own'?(k=='menu'?'Main theme':STAGES[+k[1]][0]):w=='c'?'From a hidden challenge':'Found in the '+STAGES[w][0].replace(/^The /,'')};
 function musicUI(){state='musicUI';header('Music');const M=meta.mus,all=Object.keys(TUNES),mine=all.filter(hasTune),miss=all.filter(k=>!hasTune(k)),redo=()=>{save();musicUI()},nm=k=>k=='auto'?'Each dungeon\'s own':k=='shuffle'?'Shuffle':TUNES[k][0];
 html(`<div class="panel"><div class="st"><span>Main menu</span><b>${nm(hasTune(M.menu)?M.menu:'menu')}</b></div><div class="st"><span>In dungeons</span><b>${nm(M.stage=='auto'||M.stage=='shuffle'||hasTune(M.stage)?M.stage:'auto')}</b></div></div>`);
@@ -4777,7 +5019,7 @@ const find=k=>!k?null:k[0]=='s'?who()[k.slice(1)]:bagOf()[+k.slice(1)];
 function tip(x,k){const v=val(x),cmp=k[0]!='s'&&who()[x.slot],c=colorOf(x),at=attrs(x),S=x.sig!=null?SUB(meta.hero,x.sig):null,l=x.leg!=null?LEG[x.leg]:null,sk=setKey(x),d=sk!=null?SETDEF[sk]:null,cn=d?setsWorn()[sk]||0:0;
 return`<div class="tip" style="border-color:${c}"><div class="card">${itemPic(x)}<div><b style="color:${c};font-size:18px">${itemName(x)}${x.e?' +'+x.e:''}</b><div class="gold">Item level ${ilvl(x)}</div><p>${x.slot}, ${S?'Signature, '+S.name+' only':l?'Legendary':d&&d.cls?`${RAR[rar(x)][0]}, ${HEROES[d.cls][0]} only`:RAR[rar(x)][0]}</p></div></div>
 ${at.map(a=>{const cv=cmp&&attrs(cmp).includes(a)?val(cmp):0,q=v-cv;return`<div>+${v} ${STAT[a][0]}${cmp?` <span class="${q>=0?'good':'bad'}">(${q>=0?'+':''}${q})</span>`:''}</div>`}).join('')}${cmp?attrs(cmp).filter(a=>!at.includes(a)).map(a=>`<div class="bad">-${val(cmp)} ${STAT[a][0]} from the item you wear</div>`).join(''):''}
-${S?`<div class="good">Special: ${stText(S.ist)}</div>${sigOn(x)?'':`<p class="bad">Choose the ${S.name} subclass to wear this</p>`}`:l?`<div class="good">${l.pn}: ${l.pd}</div><p><i>${l.lore}</i></p>`:`${!d?'':`<p>${d.name}, ${cn} of ${d.pieces.length} worn</p>${d.b.map(([m,o])=>`<div class="${cn>=m?'good':''}">${m} worn: ${stText(o)}</div>`).join('')}${d.p?`<div class="${cn>=d.p[0]?'good':''}">${d.p[0]} worn: ${d.p[1]}. ${d.p[2]}</div>`:''}`}`}${x.slot!='Weapon'?`<div class="${x.e?'good':''}">${x.e?`Enchanted: blocks ${+(x.e*.35).toFixed(2)} damage from every hit`:'Each enchantment level also blocks 0.35 damage from every hit'}</div>`:''}${propList(x)}${S?'':`<div class="gold">Sells for ${worth(x)} gold</div>`}<div class="row" id="acts"></div></div>`}
+${S?`<div class="good">Special: ${stText(S.ist)}</div>${sigOn(x)?'':`<p class="bad">Choose the ${S.name} subclass to wear this</p>`}`:l?`<div class="good">${l.pn}: ${l.pd}</div><p><i>${l.lore}</i></p>`:`${!d?'':`<p>${d.name}, ${cn} of ${d.pieces.length} worn</p>${d.b.map(([m,o])=>`<div class="${cn>=m?'good':''}">${m} worn: ${stText(o)}</div>`).join('')}${d.p?`<div class="${cn>=d.p[0]?'good':''}">${d.p[0]} worn: ${d.p[1]}. ${d.p[2]}</div>`:''}`}`}${x.slot!='Weapon'?`<div class="${x.e?'good':''}">${x.e?`Enchanted: blocks ${wardE(x.e)} damage from every hit`:'The first five enchantment levels each block 0.35 damage from every hit'}</div>`:''}${propList(x)}${S?'':`<div class="gold">Sells for ${worth(x)} gold</div>`}<div class="row" id="acts"></div></div>`}
 function gear(keep){state='gear';const y=ui.scrollTop;header('Equipment');strip(()=>{SEL=null;gear()});const w=who(),b=bagOf(),s=stats();pane('a');
 html(`<div class="doll"><div>${SLOTS.slice(0,6).map(k=>cell_(w[k],k,`data-slot="${k}"`,SEL=='s'+k)).join('')}</div><div style="text-align:center"><div class="well" id="live"></div><div style="font-size:15px"><b style="color:#ffcf5a">${HNAME[meta.hero]}</b><br><span style="font-size:13px;color:#cbb78e">${HEROES[meta.hero][0]}</span><br>Item level ${Math.round(worn().reduce((a,x)=>a+ilvl(x),0)/12)}<br>${s[0]} health, ${Math.round(s[2])}% power</div></div><div>${SLOTS.slice(6).map(k=>cell_(w[k],k,`data-slot="${k}"`,SEL=='s'+k)).join('')}</div></div>`);
 const el=$('live'),lw=Math.floor(el.clientWidth);liveHero(el,lw,Math.min(300,Math.round(lw*1.55)),1);
@@ -4802,7 +5044,11 @@ addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
 
 // ---------- town ----------
 let MT_=0;
-function shop(){state='shop';header('Merchant');chips([[0,'Permanent upgrades'],[1,'For the next run'],[2,'Hints']],MT_,k=>{MT_=k;shop()});if(MT_==2)return clueShop();if(!MT_){html('<p>These apply to every hero, forever.</p>');
+// spare materials for gold or essence, ten at a time. what a material is worth follows from who carries it
+function tradeVal(k){if(k==HEXI)return 15;if(k==SILK)return 25;for(let q=0;q<5;q++){const S=STAGES[q][4];if(S[4][2]==k||CHAMP[q].some(c=>c.drop==k))return 25*(q+1);if(S[5][2]==k)return 6+4*q;if(S.slice(0,4).some(m=>m[2]==k))return 3+2*q}return 0}
+function tradeShop(){html('<p>The merchant takes spare materials, ten at a time. Essence, shards, cores and sigils are not for sale.</p>');const L=Object.entries(meta.mats).filter(([k,v])=>v>0&&tradeVal(k));if(!L.length)return html('<p>You have nothing to trade yet.</p>');
+for(const [k,v] of L.sort((a,b)=>b[1]-a[1])){const g=10*tradeVal(k),e=Math.max(1,Math.round(g/80)),d=document.createElement('div');d.className='panel trade';d.innerHTML=matChip(k,v);d.append(btn(`Sell 10<small>${g} gold</small>`,()=>{meta.mats[k]-=10;meta.embers+=g;save();sfx('coin');shop()},'',v<10),btn(`Swap 10<small>${e} essence</small>`,()=>{meta.mats[k]-=10;meta.mats.essence+=e;save();sfx('buy');shop()},'',v<10));col().append(d)}}
+function shop(){state='shop';header('Merchant');chips([[0,'Permanent upgrades'],[1,'For the next run'],[3,'Trade'],[2,'Hints']],MT_,k=>{MT_=k;shop()});if(MT_==3)return tradeShop();if(MT_==2)return clueShop();if(!MT_){html('<p>These apply to every hero, forever.</p>');
 const icon={ban:['tome','#6a3a8a'],duo:['heart','#c8641a'],ws:['u_ws','#a0522a'],ps:['u_ps','#3a5ab0'],hp:['t_hp','#a8243a'],dm:['b_dmg','#b8401a'],sp:['boots','#4a8a6a'],rr:['dice','#a8842a'],rk:['u_rk','#59687a'],be:['u_be','#8a3a5a'],bg:['u_bg','#5a7a3a']},base={ws:2,ps:3};
 // the order is fixed by the first price, so nothing moves when you buy
 for(const [k,[nm,d,pr]] of Object.entries({...PERM,...PERM2}).sort((a,b)=>a[1][2][0]-b[1][2][0])){const l=perm(k),c=pr[l];col().append(btn(`<div class="card">${medal(...icon[k])}<span><b>${nm}</b> ${base[k]?`${base[k]+l} of ${base[k]+pr.length}`:`${l}/${pr.length}`}<small>${d}<br>${c?c+' gold':'Complete'}</small></span></div>`,()=>{meta.embers-=c;(PERM2[k]?meta.px:meta.perm)[k]=l+1;save();sfx('buy');shop()},'wide',!c||meta.embers<c))}
