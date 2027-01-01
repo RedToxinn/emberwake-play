@@ -639,7 +639,8 @@ const attrs=x=>x.leg!=null?LEG[x.leg].at:SUF[x.f].slice(1);
 const colorOf=x=>x.sig!=null?'#ffcf5a':x.leg!=null?'#ff8000':RAR[rar(x)][1];
 const ilvl=x=>val(x)*8+(x.s||0)*4;
 const WN={wizard:'Staff',rogue:'Daggers',cleric:'Mace',druid:'Staff',ranger:'Bow',barbarian:'Great axe',paladin:'Sword',bard:'Lute',monk:'Handwraps',warlock:'Grimoire',tinker:'Saw',necro:'Scythe'};
-const itemName=(x,h=meta.hero)=>x.sig!=null?SUB(h,x.sig).item:x.leg!=null?LEG[x.leg].name:x.pl&&!x.set?`${QUAL[x.r]} ${x.slot=='Weapon'?WN[h]:NOUN[x.s][x.slot]} ${SUF[x.f][0]}`:x.set?`${LOOKS[SETDEF[x.set].look][x.slot]} of ${SETDEF[x.set].name.replace(/^The /,'the ')}`:`${SETS[x.s]} ${x.slot=='Weapon'?WN[h]:NOUN[x.s][x.slot]} ${SUF[x.f][0]}`;
+// from +6 on a piece is heroic, from +8 on mythic, and its name says so
+const itemName=(x,h=meta.hero)=>x.e>5?(x.e>7?'Mythic ':'Heroic ')+plainName(x,h).replace(/^The /,''):plainName(x,h),plainName=(x,h=meta.hero)=>x.sig!=null?SUB(h,x.sig).item:x.leg!=null?LEG[x.leg].name:x.pl&&!x.set?`${QUAL[x.r]} ${x.slot=='Weapon'?WN[h]:NOUN[x.s][x.slot]} ${SUF[x.f][0]}`:x.set?`${LOOKS[SETDEF[x.set].look][x.slot]} of ${SETDEF[x.set].name.replace(/^The /,'the ')}`:`${SETS[x.s]} ${x.slot=='Weapon'?WN[h]:NOUN[x.s][x.slot]} ${SUF[x.f][0]}`;
 const worth=x=>x.leg!=null?600*(LEG[x.leg].s+1):Math.round((x.set||(x.q!=null&&!x.pl)?90:12)*(x.r+1)*(1+x.e*.6)*(1+x.s*.25));
 const worn=(h=meta.hero)=>SLOTS.map(k=>who(h)[k]).filter(x=>x&&sigOn(x,h));
 const setCount=(i,h=meta.hero)=>worn(h).filter(x=>setKey(x)===i).length;
@@ -1966,7 +1967,7 @@ if(BD)drapeCapes(RNG,pos,nor);const G=new THREE.BufferGeometry();G.setAttribute(
 
 // two-legged creatures and heroes
 function hum(o){if(VARD)return HARD(hum,o,humKit,hardHum);const B=o.b||1,b=o.body,t=o.trim,s=o.skin||'#d9a47c',p=[],arm=o.reach?.12:.6,RA=[-arm,0,1.42,0],LA=[arm,0,1.42,0];
-if(o.robe&&o.cls)p.push(...robeOf(o,b,t,B));else if(o.robe){p.push(['taper',b,0,.62,0,1.15*B,1.25,.95*B],['cyl',t,0,.08,0,1.18*B,.14,.98*B])}else for(const i of [-1,1]){p.push(o.shirtless?['leg',o.legs||t,i*.22*B,.29,0,.32*B,.5,.36,{m:'cloth',sw:[i*.75,0,.72,0]}]:['box',o.legs||t,i*.24*B,.38,0,.3*B,.72,.34,{sw:[i*.75,0,.72,0]}],['box',o.boots||'#3a2a1e',i*.24*B,.08,.07,.34*B,.18,.5,{sw:[i*.75,0,.72,0]}])}
+if(o.robe&&o.cls)p.push(...robeOf(o,b,t,B));else if(o.robe){p.push(['taper',b,0,.62,0,1.15*B,1.25,.95*B],['cyl',t,0,.08,0,1.18*B,.14,.98*B])}else for(const i of [-1,1]){p.push(o.shirtless?['leg',o.legs||t,i*.22*B,.29,0,.32*B,.5,.36,{m:'cloth',sw:[i*.75,0,.72,0]}]:['box',o.legs||t,i*.24*B,.38,0,.3*B,.72,.34,{sw:[i*.75,0,.72,0]}],...(o.booted?[]:[['box',o.boots||'#3a2a1e',i*.24*B,.08,.07,.34*B,.18,.5,{sw:[i*.75,0,.72,0]}]]))}
 if(o.ribs){p.push(['box',b,0,1.1,0,.16,.8,.16]);for(let i=0;i<4;i++)p.push(['box',b,0,.95+i*.17,.04,(.55+i*.06)*B,.08,.42])}
 else p.push(...(o.robe&&o.cls?[]:o.shirtless?[['torso',b,0,.72,0,.88*B,.82,.88*B,{m:'plain'}],...[-1,1].map(i=>['ball',b,i*.3*B,1.45,-.01,.66*B,.3,.42,{m:'plain',rz:-i*.3}])]:[['box',b,0,1.12,0,.86*B,.8,.52*B]]),...(o.shirtless?[]:[['box',t,0,.78,0,.9*B,.14,.56*B]]));
 if(o.chest)p.push(['box',o.chest,0,1.22,.27*B,.5*B,.4,.08]);
@@ -2494,7 +2495,7 @@ return[[leg?'flame':'blade',S,0,.3,0,.3,1.8,.15,St],...vein(1.05,1.25),['horn',G
 const WSH={wizard:'staff',rogue:'dagger',cleric:'mace',druid:'staff',ranger:'bow',barbarian:'greataxe',paladin:'sword',bard:'lute',monk:'wraps',warlock:'book',tinker:'saw',necro:'scythe'};
 const lift=c=>{const v=hexC(c),l=v[0]*.3+v[1]*.59+v[2]*.11,k=Math.max(0,.3-l);return k?'#'+v.map(x=>Math.round(Math.min(1,x*(1+k*2.2)+k*.42)*255).toString(16).padStart(2,'0')).join(''):c};
 const SIGC=['#ffcf5a','#7fe0ff'];
-const styleOf=(x,h=meta.hero)=>x.leg!=null?{c1:LEG[x.leg].c1,c2:LEG[x.leg].c2,look:'plate',shape:LEG[x.leg].shape=='axe'&&h=='barbarian'?'greataxe':LEG[x.leg].shape,leg:1}:x.sig!=null?{c1:SIGC[0],c2:SIGC[1],look:['crystal','feather'][x.sig],shape:WSH[h]}:x.pl&&!x.set?{c1:['#8a7f6c','#7d6f45','#868c94','#86a0b5','#8a6252'][x.s],c2:x.r?RAR[x.r][1]:'#5f5546',look:['leather','cloth','plate','leather','plate'][x.s],shape:WSH[h]}:{...SETDEF[x.set||x.s],c1:lift(SETDEF[x.set||x.s].c1),shape:WSH[h]};
+const styleOf=(x,h=meta.hero)=>x.leg!=null?{c1:LEG[x.leg].c1,c2:LEG[x.leg].c2,look:'plate',shape:LEG[x.leg].shape=='axe'&&h=='barbarian'?'greataxe':LEG[x.leg].shape,leg:1}:x.sig!=null?{c1:SIGC[0],c2:SIGC[1],look:['crystal','feather'][x.sig],shape:WSH[h]}:x.pl&&!x.set?{c1:MAKES[x.s][x.f||0][1],c2:x.r?mixC(MAKES[x.s][x.f||0][2],RAR[x.r][1],.5):MAKES[x.s][x.f||0][2],look:MAKES[x.s][x.f||0][0],pl:1,s:x.s,f:x.f||0,shape:WSH[h]}:{...SETDEF[x.set||x.s],c1:lift(SETDEF[x.set||x.s].c1),shape:WSH[h]};
 // body armor, waist at y=0 and shoulders at y=1
 function chestGear(L,a,b){const [A,ma]=stuff(L,a),[T,mt]=trimOf(L,b),D={m:ma},G={m:mt},soft=L=='cloth'||L=='leather'||L=='feather'||L=='horn'||L=='pirate',plate=!soft&&!SILLY.includes(L),out=[[plate?'cuirass':'tunic',A,0,0,0,1,1,1,D]];
 if(plate)out.push(['skirt',dk(A,.35),0,-.02,0,.84,.22,.62,{m:L=='bone'?'leather':'dark'}],['band',T,0,.03,0,.76,.09,.52,G],['hoop',T,0,.93,.01,.56,.42,1.6,{rx:1.45,...G}],['lame',dk(A,.12),0,.86,0,.5,.3,.42,D]);
@@ -2511,7 +2512,7 @@ if(L=='disco')out.push(...Array.from({length:44},(_,i)=>{const t=(i%11)/11*TAU,y
 if(L=='duck')out.push(['ball',lt(a,.45),0,.42,.16,.72,.8,.5,{m:'rubber'}],...[-1,1].map(i=>['quill',dk(a,.08),i*.42,.75,0,i*1.5,-.62,1,{rz:i*.35,m:'rubber'}]));
 if(L=='chicken')out.push(...Array.from({length:30},(_,i)=>{const t=(i%10)/10*TAU+Math.floor(i/10)*.3,y=.78-Math.floor(i/10)*.24;return['quill',i%2?a:dk(a,.1),Math.sin(t)*.42,y,Math.cos(t)*.3,1.1,-.38,.8,{ry:t,rx:.25,m:'feather'}]}));return out}
 // a single piece laid out for its icon
-function itemParts(slot,s){const a=s.c1,b=s.c2,L=s.look,[A,ma]=stuff(L,a),[T,mt]=trimOf(L,b),D={m:ma},G={m:mt},hard=['plate','spike','crystal','bone','disco'].includes(L);switch(slot){
+function itemParts(slot,s){const cut=slot=='Weapon'?s.pl&&weaponMake(s.shape,s):cutParts(slot,s);if(cut)return cut;const a=s.c1,b=s.c2,L=s.look,[A,ma]=stuff(L,a),[T,mt]=trimOf(L,b),D={m:ma},G={m:mt},hard=['plate','spike','crystal','bone','disco'].includes(L);switch(slot){
 case'Head':return shift(headGear(L,a,b),0,.6,0);
 case'Shoulders':return[...shift(padGear(L,a,b,-1),-.52,.4,0,null,1.15),...shift(padGear(L,a,b,1),.52,.4,0,null,1.15),['rod',mixC(HIDE,'#000',.3),0,.36,.0,.07,.5,.05,{rz:1.57,m:'leather'}],['band',T,0,.36,.03,.16,.06,.16,{rx:1.57,...G}]];
 case'Neck':{const ch=ringOf(26,.5,(x,z,t,i)=>['hoop',i%2?GOLD:dk(GOLD,.15),x*.95,.82+z*.98-(Math.abs(x)<.12&&z<0?.02:0),0,.13,.1,.9,{ry:i%2?1.57:0,rz:-t,m:'gold'}]);
@@ -2528,7 +2529,7 @@ case'Trinket':if(L=='bighead')return[['ball','#4a525c',0,.45,0,1,.9,1,{m:'dark'}
 return[['band',GOLD,0,.04,0,.86,.12,.86,{m:'gold'}],['bowl',GOLD,0,.22,0,.72,.36,.72,{m:'gold'}],['ball',lt(a,.1),0,.72,0,.82,.82,.82,{m:'gem',g:1.05}],['flamef',b,0,.7,.02,.36,.56,.36,{m:'gem',g:2.4}],...ringOf(4,.41,(x,z,t)=>['claw',GOLD,x*.8,.3,z*.8,.5,.8,.36,{ry:t+3.14,m:'gold'}],.78,TAU+.78),['hoop',GOLD,0,.72,0,.88,.88,.7,{rx:1.57,ry:.3,m:'gold'}],...ringOf(8,.43,(x,z)=>['ball',b,x,.04,z,.08,.08,.08,{m:'gem',g:1.4}]),...(L=='bone'||L=='horn'?[['skullt',BONEC,0,.26,.36,.26,.28,.2,{m:'bone'}]]:[])];
 case'Weapon':return weaponGear(s.shape,a,b,s.leg)}return[]}
 const PITCH={Waist:.62,Feet:.3,Head:.16,Shoulders:.32,Trinket:.2,Hands:.05,Chest:.1};
-const itemPic=x=>{const s=styleOf(x),k='i'+x.slot+(x.leg!=null?'L'+x.leg:x.sig!=null?'S'+x.sig:x.set||(x.pl?'p'+x.s+'r'+x.r:x.s))+(x.slot=='Weapon'?s.shape:'');return`<img class="ipic" alt="" draggable="false" src="${snap(k,()=>[...itemParts(x.slot,s),...(x.slot=='Head'?shift(setMark('Head',s),0,.6,0):setMark(x.slot,s))],x.slot=='Weapon'?.35:.5,x.slot=='Weapon'?.75:.001,PITCH[x.slot])}">`};
+const itemPic=x=>{const s=styleOf(x),k='i'+x.slot+(x.leg!=null?'L'+x.leg:x.sig!=null?'S'+x.sig:x.set||(x.pl?'p'+x.s+'f'+(x.f||0)+'r'+x.r:x.s))+(x.slot=='Weapon'?s.shape:'');return`<img class="ipic" alt="" draggable="false" src="${snap(k,()=>[...itemParts(x.slot,s),...(x.slot=='Head'?shift(setMark('Head',s),0,.6,0):setMark(x.slot,s))],x.slot=='Weapon'?.35:.5,x.slot=='Weapon'?.75:.001,PITCH[x.slot])}">`};
 const slotPic=slot=>`<img class="ipic" alt="" draggable="false" src="${snap('i'+slot+'0'+(slot=='Weapon'?WSH[meta.hero]:''),()=>itemParts(slot,{...SETDEF[1],look:'plate',shape:WSH[meta.hero]}),.5,slot=='Weapon'?.75:.001,PITCH[slot])}">`;
 // the hero wearing what is equipped
 const skinned=(h,i=meta.skin[h])=>{const o={skin:FACE[h]&&FACE[h].skin,...HEROM[h],cls:h,mane:MANE[h]};if(i!=null){const k=skinOf(h,i).o;for(const p in k)if(k[p]!=null)o[p]=k[p];if(HEROM[h].chest&&!k.chest)delete o.chest;if(!k.sleeve)delete o.sleeve;if(HEROM[h].pads&&!k.pads)delete o.pads;if(!k.legs)delete o.legs;Object.assign(o,SKO[h][i]||{});for(const p in o)if(o[p]===null)delete o[p];o.sx=[h,i]}const hd=(o.head||'').split(' ').filter(t=>t&&t!='halo');if(h=='cleric'&&i==2)hd.push('halo');o.head=hd.join(' ');return o};
@@ -2572,16 +2573,16 @@ return q}}
 // a chosen skin hides worn gear, weapon included, unless the player asks to see it
 function heroModel(h=meta.hero){const o=skinned(h),sk=meta.skin[h]!=null&&!meta.showGear;if(meta.showGear)delete o.sx;const w=Object.fromEntries(worn(h).filter(x=>!sk).map(x=>[x.slot,styleOf(x,h)])),B=o.b||1,ex=[],hs=i=>[i>0?-.6:.6,0,1.42,0],ls=i=>[i*.75,0,.72,0],hard=L=>['plate','spike','crystal','bone','disco'].includes(L);
 const big=w.Head&&w.Head.look=='bighead';if(big){o.hs=1.9;o.hy=.33}
-if(w.Head){o.look=w.Head.look;if(/halo/.test(o.head||''))ex.push(...tag(shift(haloRing(),0,1.86+(o.hy||0)+(HALOY[w.Head.look]||.62)*(big?1.75:1),0,null,big?1.5:1),'h',0));o.head=(o.head||'').split(' ').filter(t=>t=='beard').join(' ');ex.push(...tag(shift([...headGear(w.Head.look,w.Head.c1,w.Head.c2),...setMark('Head',w.Head)],0,1.86+(o.hy||0)+(big?.1:0),.02,null,big?1.75:.98),'h',0))}
-if(w.Chest){o.vest=1;const {look:L,c1,c2}=w.Chest,[A,ma]=stuff(L,c1);o.body=dk(A,.35);o.sleeve=dk(A,.2);delete o.chest;ex.push(...[...chestGear(L,c1,c2),...setMark('Chest',w.Chest)].map(([k,c,x,y,z,sx,sy,sz,q={}])=>[k,c,x*1.12*B,.74+y*.84,z*1.12*B,sx*1.12*B,sy*.84,sz*1.12*B,q]))}
-if(w.Shoulders){o.pads=stuff(w.Shoulders.look,w.Shoulders.c1)[0];for(const i of [-1,1])ex.push(...tag(shift([...padGear(w.Shoulders.look,w.Shoulders.c1,w.Shoulders.c2,i),...(MOTIF[w.Shoulders.id]?shift(MOTIF[w.Shoulders.id](w.Shoulders.c1,w.Shoulders.c2),i*.1,.44,.04,null,.56):[])],i*.57*B,1.47,0,null,1.02),'p',i))}
-if(w.Hands){const {look:L,c1,c2}=w.Hands,[A,ma]=stuff(L,c1),[T,mt]=trimOf(L,c2);o.gl={A,ma,T,mt,g:c2}}
-if(w.Legs&&!o.robe){const {look:L,c1,c2}=w.Legs,[A,ma]=stuff(L,c1);o.legs=dk(A,.3);for(const i of [-1,1]){ex.push(['leg',hard(L)?mixC('#3a3f48',c1,.2):A,i*.24*B,.44,0,.42*B,.62,.44,{sw:ls(i),m:hard(L)?'dark':ma}]);if(hard(L))ex.push(['tasset',A,i*.25*B,.62,.05,.5*B,.3,.58,{sw:ls(i),m:ma}])}}
-if(w.Feet){const {look:L,c1,c2}=w.Feet,[A,ma]=stuff(L,c1),[T,mt]=trimOf(L,c2);o.boots=dk(A,.4);for(const i of [-1,1])ex.push(...(o.robe?[]:[['greave',A,i*.24*B,.3,-.01,.44*B,.42,.46,{sw:ls(i),m:ma}],['band',T,i*.24*B,.5,-.01,.47*B,.06,.49,{sw:ls(i),m:mt}]]),o.robe?robeFoot(A,i,B,ma):['foot',A,i*.24*B,.1,.09,.7*B,.32,.66,{sw:ls(i),m:ma}])}
-if(w.Waist){const {look:L,c1,c2}=w.Waist,[T,mt]=trimOf(L,c2);o.trim=mixC(HIDE,c1,.4);ex.push(['band',mixC(HIDE,stuff(L,c1)[0],.45),0,.78,0,1.0*B,.17,.7*B,{m:'leather'}],['band',T,0,.78,.34*B,.25,.08,.23,{rx:1.57,m:mt}],['gem',c2,0,.78,.38*B,.12,.14,.08,{rx:1.4,m:'gem',g:1.6}],...[-1,1].map(i=>['palm',HIDE,i*.36*B,.68,.26*B,.16,.2,.13,{m:'leather'}]),...(MOTIF[w.Waist.id]?shift(MOTIF[w.Waist.id](c1,c2),0,.78,.44*B,null,.34):[]))}
-if(w.Neck)ex.push(['hoop',GOLD,0,1.5,.12*B,.46*B,.42,.7,{rx:.9,m:'gold'}],['gem',w.Neck.c2,0,1.34,.42*B,.14,.18,.1,{rx:1.4,m:'gem',g:1.8}]);
-if(w.Back){const {look:L,c1,c2}=w.Back,q=[.05,0,1.5,0];delete o.cape;ex.push(['cape',hard(L)?c1:stuff(L,c1)[0],0,.86,-.34*B,.95*B,1.36,.9,{ry:3.14,sw:q,m:L=='horn'?'fur':L=='leather'?'leather':'cloth'}],...[-1,1].map(i=>['ball',GOLD,i*.3*B,1.48,.2*B,.12,.12,.08,{m:'gold'}]));if(L=='horn')ex.push(...ringOf(9,.36,(x,z)=>['drop',dk(c1,.2),x*B,1.5,z*.7*B-.08,.2,.28,.18,{rx:3.14,m:'fur'}]))}
-if(w.Weapon)o.wp={shape:w.Weapon.shape,a:w.Weapon.c1,b:w.Weapon.c2,leg:w.Weapon.leg};
+if(w.Head){o.look=headAs(w.Head);if(/halo/.test(o.head||''))ex.push(...tag(shift(haloRing(),0,1.86+(o.hy||0)+(HALOY[o.look]||.62)*(big?1.75:1),0,null,big?1.5:1),'h',0));o.head=(o.head||'').split(' ').filter(t=>t=='beard').join(' ');ex.push(...tag(shift([...headOf(w.Head),...setMark('Head',w.Head)],0,1.86+(o.hy||0)+(big?.1:0),.02,null,big?1.75:.98),'h',0))}
+if(w.Chest){o.vest=1;const {look:L,c1,c2}=w.Chest,[A,ma]=stuff(L,c1);o.body=dk(A,.35);o.sleeve=dk(A,.2);delete o.chest;ex.push(...[...chestOf(w.Chest),...setMark('Chest',w.Chest)].map(([k,c,x,y,z,sx,sy,sz,q={}])=>[k,c,x*1.12*B,.74+y*.84,z*1.12*B,sx*1.12*B,sy*.84,sz*1.12*B,q]))}
+if(w.Shoulders){o.pads=stuff(w.Shoulders.look,w.Shoulders.c1)[0];for(const i of [-1,1])ex.push(...tag(shift([...padOf(w.Shoulders,i),...(MOTIF[w.Shoulders.id]?shift(MOTIF[w.Shoulders.id](w.Shoulders.c1,w.Shoulders.c2),i*.1,.44,.04,null,.56):[])],i*.57*B,1.47,0,null,1.02),'p',i))}
+if(w.Hands){const {look:L,c1,c2}=w.Hands,[A,ma]=stuff(L,c1),[T,mt]=trimOf(L,c2);o.gl={A,ma,T,mt,g:c2,s:w.Hands}}
+if(w.Legs&&!o.robe){const {look:L,c1,c2}=w.Legs,[A,ma]=stuff(L,c1);o.legs=dk(A,.3);ex.push(...wornLegs(w.Legs,B,ls))}
+if(w.Feet){const {look:L,c1,c2}=w.Feet,[A,ma]=stuff(L,c1),[T,mt]=trimOf(L,c2);o.boots=dk(A,.4);if(!o.robe)o.booted=1;ex.push(...(o.robe?[-1,1].map(i=>robeFoot(A,i,B,ma)):wornFeet(w.Feet,B,ls)))}
+if(w.Waist){o.trim=mixC(HIDE,w.Waist.c1,.4);ex.push(...wornWaist(w.Waist,B,w.Chest))}
+if(w.Neck)ex.push(...wornNeck(w.Neck,B,!!w.Chest));
+if(w.Back){delete o.cape;o.caped=1;ex.push(...wornBack(w.Back,B))}
+if(w.Weapon)o.wp={shape:w.Weapon.shape,a:w.Weapon.c1,b:w.Weapon.c2,leg:w.Weapon.leg,mk:w.Weapon.pl?w.Weapon:0};
 const all=bodyOf(o),bd=all.body;all.push(...ex);all.body=bd;return all}
 
 // ---------- companions ----------
@@ -2594,6 +2595,182 @@ drone:()=>[['sph','#b8833a',0,1.5,0,.9,.7,.9],['cyl','#5d6670',0,1.3,0,1,.14,1],
 treant:()=>[...hum({b:1.4,fists:1.5,body:'#5a4028',trim:'#3f2c1a',skin:'#6b4d30',sleeve:'#5a4028',legs:'#4a3420',boots:'#3f2c1a',eye:'#8cff6a',eg:2.6}),['sph','#4f8a3a',0,2.4,-.05,1.3,.8,1.2],['sph','#66a84a',.45,2.6,.1,.7,.6,.7],['sph','#3f7030',-.5,2.35,-.1,.8,.6,.7]],duck:()=>[['sph','#ffd21f',0,.7,0,1,.85,1.25],['sph','#ffd21f',0,1.4,.45,.8,.78,.78],['box','#ff8a1a',0,1.32,.95,.4,.12,.36],['sph','#111',-.2,1.52,.76,.12,.14,.1],['sph','#111',.2,1.52,.76,.12,.14,.1],['cone','#ffd21f',0,1,-.7,.4,.5,.3,{rx:-.7}],['box','#ff8a1a',-.22,.15,.1,.2,.1,.4,{sw:[.7,0,.6,0]}],['box','#ff8a1a',.22,.15,.1,.2,.1,.4,{sw:[-.7,0,.6,0]}]],
 imp:()=>hum({b:.9,body:'#c0392b',trim:'#6a1a14',skin:'#e0523a',sleeve:'#e0523a',head:'horns ears',hs:1.25,wings:'#6a1a14',eye:'#ffe14a',eg:2.4})};
 const HAZM={mine:[['cyl','#5d6670',0,.18,0,1,.3,1],['sph','#ff3a3a',0,.38,0,.34,.3,.34,{g:2.6}],...[0,1,2,3].map(i=>['cone','#b8833a',Math.cos(i*1.57)*.5,.28,Math.sin(i*1.57)*.5,.2,.34,.2])],egg:[['sph','#fff8ea',0,.42,0,.72,.95,.72],['sph','#e0a060',.2,.6,.24,.14,.14,.1]],banana:[...[0,1,2].map(i=>['wing','#ffe135',Math.cos(i*2.09)*.05,.14,Math.sin(i*2.09)*.05,.85,1,.6,{ry:i*2.09,rz:-.1}]),['cone','#d9b81f',0,.3,0,.26,.5,.26]],spikes:[0,1,2,3,4].map(i=>['spike','#b8c2cc',Math.cos(i*1.8)*.5*(i?1:0),.2,Math.sin(i*1.8)*.5*(i?1:0),.18,.46,.18,{rz:(i-2)*.2}])};
+
+// ---------- ordinary gear: many models for every slot, and worn pieces built from the very parts their icon shows ----------
+// each dungeon has five makes of ordinary gear (the suffix of an item, x.f, says which): [material look, colour, accent while it is common]
+const MAKES=[
+[['leather','#8a7f6c','#5f5546'],['cloth','#8a5240','#3a3028'],['plate','#6f7f8c','#8a7a5a'],['cloth','#5f6b4e','#c9b98a'],['bone','#d2c49c','#6a4a6a']],
+[['cloth','#7d6f45','#b0562a'],['leather','#5f7f38','#d9b04a'],['horn','#a06a34','#e6d4a8'],['cloth','#7a4f74','#8fd03a'],['spike','#8a5a34','#c9a24a']],
+[['plate','#8f9aa6','#c07a2c'],['plate','#c9923a','#3a4a55'],['leather','#4f6a70','#d9a441'],['spike','#5a5f70','#ff7a1a'],['cloth','#b0603a','#e6dcc4']],
+[['leather','#7f9ab0','#e8f2f8'],['horn','#e4ebef','#4a7ab0'],['cloth','#3f62a0','#c9d8e6'],['plate','#a9d0e2','#2f4f8a'],['spike','#4f6a7c','#9fe0ff']],
+[['plate','#9a5a48','#ffb04a'],['spike','#b03c26','#ffd34d'],['leather','#5a2a34','#e0703a'],['plate','#d0a23e','#8a1a14'],['cloth','#3a3038','#ff6a2a']]];
+const gmat=s=>{const a=s.c1,b=s.c2,L=s.look,[A,ma]=stuff(L,a),[T,mt]=trimOf(L,b),hard=['plate','spike','crystal','bone','disco'].includes(L);return{a,b,L,A,ma,T,mt,D:{m:ma},G:{m:mt},hard,K:mixC(HIDE,'#000',.35),lea:{m:'leather'},fur:{m:'fur'},gem:(x,y,z,s=.14,g=1.6)=>['gem',b,x,y,z,s,s*1.2,s*.75,{rx:1.4,m:'gem',g}]}};
+const two=f=>[-1,1].flatMap(f),rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).flat();
+const GD={
+// head: centre of the head at the origin, the face looks towards +z
+Head:[
+M=>[['dome',M.A,0,.14,-.01,.86,.66,.86,M.D],['rod',dk(M.A,.1),0,.15,0,1.28,.05,1.28,M.D],['hoop',M.T,0,.16,0,1.28,1.28,.9,{rx:1.57,...M.G}],['band',M.T,0,.21,0,.88,.08,.88,M.G],['ball',M.T,0,.48,0,.12,.12,.12,M.G],...ringOf(10,.43,(x,z)=>rivet(M.T,x,.21,z,.05))],
+M=>[['dome',M.A,0,.1,-.01,.86,.8,.86,M.D],...two(i=>[['lame',dk(M.A,.12),i*.36,-.14,.02,.24,.62,.46,{rz:i*.1,...M.D}],rivet(M.T,i*.43,.04,.1,.07)]),['band',M.T,0,.13,0,.88,.07,.88,M.G],['rod',M.T,0,.28,.0,.07,.07,.86,{...M.G}],['ball',M.b,0,.52,0,.13,.13,.13,{m:'gem',g:1.3}]],
+M=>[['hood',M.A,0,.03,-.01,.86,.86,.86,M.D],['hood',dk(M.A,.6),0,.02,-.005,.79,.8,.8,M.D],['visor',mixC(M.b,M.A,.35),0,-.17,.02,.78,.3,.84,{m:'cloth'}],['drape',mixC(M.b,M.A,.35),0,-.36,-.02,1.04,.3,1.02,{m:'cloth'}],['tasset',mixC(M.b,M.A,.3),.3,-.5,.3,.24,.5,.12,{rz:.2,m:'cloth'}],['hoop',M.T,0,.2,-.02,.85,.85,1.2,{rx:1.45,...M.G}]],
+M=>[['rod',M.A,0,.05,0,.9,.86,.9,M.D],['dome',M.A,0,.44,0,.9,.28,.9,M.D],['box','#08080c',0,.06,.425,.4,.05,.05,{m:'dark'}],['box',M.T,0,.02,.45,.07,.8,.04,M.G],['box',M.T,0,.14,.44,.44,.06,.04,M.G],...two(i=>[0,1,2].map(j=>['box','#08080c',i*(.09+j*.05),-.16-j*.05,.435-j*.012,.03,.07,.03,{ry:i*(.2+j*.12),m:'dark'}])),['band',M.T,0,-.34,0,.93,.07,.93,M.G],['band',M.T,0,.44,0,.92,.05,.92,M.G]],
+M=>[['dome',M.A,0,.1,-.01,.84,.84,.86,M.D],['band',M.T,0,.12,0,.87,.13,.88,M.G],M.gem(0,.14,.44,.15),...two(i=>[0,1,2,3].map(j=>['quill',j%2?lt(M.a,.35):M.b,i*(.4+j*.02),.2+j*.03,-.02-j*.05,i*1.0,.56-j*.07,.9,{ry:-i*.5,rz:-i*(.2+j*.24),rx:-.25,m:'feather'}]))],
+M=>[['helm',M.A,0,.02,-.01,.82,.9,.88,M.D],['drape',dk(M.A,.15),0,-.28,-.02,.94,.4,.94,M.D],['visor',M.T,0,.12,.01,.85,.07,.9,M.G],...[0,1,2,3,4,5,6].map(i=>['ball',i%2?M.b:dk(M.b,.2),0,.5-Math.abs(i-2.4)*.055,.26-i*.1,.13,.28,.16,{m:'fur'}])],
+M=>[['dome',M.A,0,.16,0,.94,.72,.94,M.L=='horn'?M.fur:M.D],...ringOf(13,.44,(x,z)=>['ball',lt(M.A,.15),x,.25,z,.26,.22,.24,M.fur]),...two(i=>[['ball',lt(M.A,.08),i*.42,-.16,.04,.22,.5,.34,M.fur]]),['ball',M.b,0,.18,.5,.15,.17,.1,{m:'gem',g:1.4}]],
+M=>[['band',M.T,0,.16,0,.83,.13,.84,M.G],['hoop',lt(M.T,.2),0,.23,0,.83,.84,.8,{rx:1.57,...M.G}],['hoop',lt(M.T,.2),0,.09,0,.83,.84,.8,{rx:1.57,...M.G}],M.gem(0,.24,.43,.2,1.8),...two(i=>[M.gem(i*.24,.17,.36,.1),['claw',M.T,i*.14,.3,.36,.5,.3,.3,{ry:3.14,rz:-i*.15,...M.G}],['drop',M.b,i*.42,-.06,.05,.07,.2,.07,{m:'gem',g:1.4}]])],
+M=>[['rod',M.A,0,.17,0,1.42,.05,1.42,M.D],['cone_',M.A,0,.58,-.03,.84,.86,.84,{rx:-.12,...M.D}],['cone_',dk(M.A,.1),.06,1.0,-.16,.36,.5,.36,{rx:-.7,rz:-.3,...M.D}],['band',M.T,0,.24,0,.86,.13,.86,M.G],['box',M.b,0,.25,.43,.2,.18,.05,{m:'gem',g:1.2}],['hoop',M.T,0,.17,0,1.43,1.43,.7,{rx:1.57,...M.G}]],
+M=>[['dome',mixC(HIDE,M.A,.5),0,.12,0,.86,.78,.86,M.lea],...two(i=>[['lame',mixC(HIDE,M.A,.35),i*.37,-.13,-.02,.2,.56,.4,{rz:i*.08,...M.lea}]]),['band','#1c1410',0,.2,0,.9,.1,.9,M.lea],...two(i=>[['rod',M.T,i*.17,.22,.43,.3,.12,.3,{rx:1.57,...M.G}],['rod',M.b,i*.17,.22,.47,.22,.1,.22,{rx:1.57,m:'gem',g:1.3}],rivet(M.T,i*.4,-.1,.12,.07)])],
+M=>[['band',M.b,0,.2,0,.86,.22,.86,{m:'cloth'}],['dome',M.A,0,.2,-.02,.82,.56,.82,M.D],['ball',M.b,.3,.16,-.34,.18,.16,.16,{m:'cloth'}],['quill',M.b,.34,.0,-.38,.7,-.6,.6,{rz:-.5,m:'cloth'}],['quill',dk(M.b,.15),.26,-.02,-.4,.6,-.7,.6,{rz:-.15,m:'cloth'}],...two(i=>[['horn',BONEC,i*.34,.32,.04,i*.55,.62,.6,{m:'bone'}]])],
+M=>[['helm',M.A,0,.02,-.01,.82,.92,.88,M.D],['jawp',dk(M.A,.1),0,.02,.03,.84,.42,.88,M.D],['jawp',dk(M.A,.1),0,.02,.03,-.84,.42,.88,M.D],['visor','#050508',0,.08,0,.84,.06,.905,{m:'dark'}],['claw',M.T,0,.34,.3,.8,.5,.5,{ry:3.14,...M.G}],['drape',M.A,0,-.28,-.03,.92,.38,.92,M.D],['band',M.T,0,.18,0,.88,.05,.94,M.G]]],
+// chest: waist at y 0, shoulders at y 1
+Chest:[
+M=>[['tunic',dk(M.A,.3),0,0,0,1,1,1,M.D],...rep(4,j=>ringOf(13-j%2,.42+(j>1?.03:0),(x,z,t,i)=>['tasset',(i+j)%3?M.A:lt(M.A,.15),x*1.04,.2+j*.2,z*.74,.3,.3,.3,{ry:t,...M.D}])),['hoop',M.T,0,.94,.02,.54,.42,1.5,{rx:1.4,...M.G}]],
+M=>[['cuirass',M.A,0,0,0,1,1,1,M.D],...two(i=>[['lame',lt(M.A,.1),i*.17,.66,.2,.36,.36,.4,{rx:.5,...M.D}],rivet(M.T,i*.34,.84,.2),rivet(M.T,i*.3,.3,.27)]),['band',M.T,0,.42,0,.86,.06,.62,M.G],['skirt',dk(M.A,.25),0,-.02,0,.86,.24,.64,M.D],['rod',M.T,0,.64,.37,.05,.4,.05,M.G]],
+M=>[['tunic',M.A,0,0,0,1,1,1,{m:'cloth'}],...rep(5,j=>[['hoop',dk(M.A,.25),0,.16+j*.16,0,.9+(j>1?.05:0),.64+(j>1?.03:0),.9,{rx:1.57,m:'cloth'}]]),...rep(4,j=>[['ball',M.T,0,.24+j*.16,.35,.07,.07,.05,M.G]]),['band',lt(M.A,.15),0,.94,.01,.6,.14,.46,{m:'cloth'}]],
+M=>[['tunic',dk(M.A,.45),0,0,0,.98,1,.98,M.lea],...rep(6,j=>[['band',j%2?M.A:lt(M.A,.16),0,.1+j*.15,0,.9+(j>2?.06:0)-(j>4?.16:0),.13,.66+(j>2?.03:0)-(j>4?.1:0),M.D]]),...two(i=>[['rod',M.b,i*.16,.5,.345,.035,.86,.03,{m:'cloth'}]]),['hoop',M.T,0,.96,.02,.5,.4,1.4,{rx:1.4,...M.G}]],
+M=>[['tunic',M.A,0,0,0,1,1,1,M.D],['rod',M.K,0,.55,.33,.1,1.06,.05,{rz:-.6,...M.lea}],...[-.28,-.09,.1,.29].map((d,i)=>['rod',[M.b,'#ff7a4a','#6ae0c0',M.b][i],d*.85,.55-d*1.25,.38,.08,.18,.08,{rz:-.6,m:'gem',g:1.25}]),['band',M.K,0,.1,0,.82,.1,.6,M.lea],['hoop',M.T,0,.94,.02,.54,.42,1.3,{rx:1.4,...M.G}]],
+M=>[['tunic',M.A,0,0,0,1,1,1,M.D],['tasset',M.b,0,.3,.31,.5,1.3,.22,{m:'cloth'}],['tasset',M.T,0,.3,.3,.58,1.34,.2,M.G],['band',M.K,0,.12,0,.84,.1,.64,M.lea],M.gem(0,.66,.4,.16),...two(i=>[['rod',M.T,i*.36,.5,.22,.04,.8,.04,M.G]]),['hoop',M.T,0,.94,.02,.56,.44,1.4,{rx:1.4,...M.G}]],
+M=>[['tunic',M.A,0,0,0,1,1,1,M.lea],...ringOf(15,.37,(x,z,t,i)=>['ball',i%2?'#d9cdb4':'#b8a888',x*1.16,.9,z*.82,.24,.26,.2,M.fur]),['box','#1a120e',0,.44,.34,.1,.7,.03,{}],...rep(4,j=>[['rod',M.T,0,.2+j*.15,.36,.03,.2,.03,{rz:j%2?1.1:2.0,...M.G}]]),['band',M.K,0,.06,0,.82,.11,.6,M.lea],M.gem(0,.07,.32,.12)],
+M=>[['tunic',mixC(STEEL,M.A,.45),0,0,0,1,1,1,{m:'metal'}],...rep(5,j=>[['hoop',mixC(IRON,M.A,.3),0,.1+j*.15,0,.92+(j>2?.05:0),.65+(j>2?.03:0),.55,{rx:1.57,m:'metal'}]]),['skirt',mixC(IRON,M.A,.3),0,-.04,0,.92,.32,.7,{m:'metal'}],['lame',M.A,0,.86,0,.62,.32,.5,M.D],['band',M.T,0,.08,0,.84,.09,.62,M.G]],
+M=>[['tunic',M.A,0,0,0,1,1,1,{m:'cloth'}],['box',dk(M.A,.25),0,.42,.335,.34,.76,.03,{m:'cloth'}],...two(i=>[['quill',M.b,i*.1,.92,.3,i*1.5,-.62,.6,{rz:i*.3,rx:.1,m:'cloth'}],...[.2,.38,.56].map(y=>['ball',M.T,i*.13,y,.37,.07,.07,.05,M.G])]),['skirt',dk(M.A,.1),0,-.06,0,.96,.36,.74,{m:'cloth'}],['band',M.T,0,.1,0,.83,.06,.6,M.G]],
+M=>[['cuirass',M.A,0,0,0,1,1,1,M.D],['hoop',M.T,0,.58,.33,.42,.44,1.6,{...M.G}],['rod',dk(M.A,.2),0,.58,.33,.36,.05,.36,{rx:1.57,...M.D}],M.gem(0,.58,.39,.2,1.8),...two(i=>[['rod',M.K,i*.24,.78,.28,.07,.5,.05,{rz:i*.7,...M.lea}],['rod',M.K,i*.24,.36,.28,.07,.5,.05,{rz:-i*.7,...M.lea}],['claw',M.T,i*.42,.9,0,.5,.4,.4,{rz:-i*.6,ry:3.14,...M.G}]]),['band',M.K,0,.06,0,.8,.11,.56,M.lea]]],
+// one shoulder piece, i is the side
+Shoulders:[
+(M,i)=>[['lame',M.A,0,0,0,.66,.66,.7,M.D],['hoop',M.T,i*.02,-.02,0,.66,.7,1,{rx:1.57,ry:-i*.12,...M.G}],...ringOf(6,.24,(x,z)=>rivet(M.T,x*1.05,.16,z*1.1,.06))],
+(M,i)=>rep(4,j=>[['lame',j%2?lt(M.A,.12):M.A,i*(.0+j*.07),.08-j*.13,0,.6-j*.02,.4,.68-j*.03,{rz:-i*(.1+j*.22),...M.D}]]),
+(M,i)=>[['lame',M.A,0,0,0,.62,.58,.66,M.D],['band',M.T,i*.05,.2,0,.3,.08,.3,{rz:-i*.2,...M.G}],...[[0,.42,0,0],[i*.22,.3,0,-i*.8],[i*.02,.3,.2,0],[i*.02,.3,-.2,0]].map(([x,y,z,r],j)=>['cone_',M.T,x,y,z,.13,j?.3:.44,.13,{rz:r,rx:j==2?.8:j==3?-.8:0,...M.G}])],
+(M,i)=>[['lame',dk(M.A,.1),0,-.02,0,.64,.5,.7,M.lea],...rep(3,j=>ringOf(8-j*2,.28-j*.1,(x,z,t,q)=>['ball',(q+j)%2?'#cdbfa2':'#a8967a',x*1.15+i*.03,.02+j*.11,z*1.2,.24,.26,.24,M.fur])),['band',M.K,0,-.04,0,.66,.06,.74,M.lea]],
+(M,i)=>[['lame',M.A,0,-.02,0,.66,.6,.7,{m:'cloth'}],...rep(4,j=>[['hoop',j%2?M.b:dk(M.A,.2),i*(.02+j*.03),.12-j*.1,0,.52+j*.05,.58+j*.05,2.2,{rx:1.57,ry:-i*(.1+j*.1),m:'cloth'}]])],
+(M,i)=>[['lame',dk(M.A,.25),0,-.04,0,.56,.5,.6,M.D],['tasset',M.A,i*.1,.08,0,.72,.5,.8,{ry:i*1.57,rx:0,rz:-i*.5,...M.D}],['box',M.A,i*.1,.14,0,.5,.07,.66,{rz:-i*.35,...M.D}],['box',M.T,i*.1,.17,0,.42,.04,.5,{rz:-i*.35,...M.G}],['box',M.A,i*.3,-.04,0,.34,.07,.6,{rz:-i*1.1,...M.D}],rivet(M.T,i*.02,.21,.24,.07),rivet(M.T,i*.02,.21,-.24,.07)],
+(M,i)=>[['lame',M.A,0,0,0,.64,.56,.68,M.D],['lame',lt(M.A,.1),i*.08,-.13,0,.62,.44,.62,{rz:-i*.4,...M.D}],['horn',M.T,i*.14,.12,0,i*.9,.8,.8,{m:M.mt}],['hoop',M.T,0,0,0,.64,.68,.9,{rx:1.57,...M.G}]],
+(M,i)=>[['lame',dk(M.A,.2),0,-.03,0,.6,.5,.64,M.lea],['rod',M.A,i*.14,.1,0,.72,.07,.72,{rz:-i*.75,...M.D}],['hoop',M.T,i*.15,.11,0,.72,.72,1.2,{rx:1.57,ry:-i*.75,...M.G}],['ball',M.b,i*.18,.15,0,.24,.2,.24,{m:'gem',g:1.3}]],
+(M,i)=>[['lame',M.A,0,0,0,.62,.52,.66,M.lea],['rod',M.K,0,.06,0,.08,.7,.06,{rx:1.57,...M.lea}],['box',mixC(HIDE,M.A,.3),i*.24,-.06,.06,.16,.26,.26,{rz:-i*.2,...M.lea}],['box',mixC(HIDE,M.A,.15),i*.27,.05,.06,.18,.1,.28,{rz:-i*.2,...M.lea}],rivet(M.T,i*.34,.0,.06,.06),['band',M.T,-i*.05,.25,0,.18,.06,.18,M.G]],
+(M,i)=>[['lame',M.A,0,0,0,.64,.58,.68,M.D],['hoop',M.T,0,0,0,.66,.7,1,{rx:1.57,...M.G}],...ringOf(9,.29,(x,z,t,q)=>[['rod',M.T,x*1.1,-.14,z*1.15,.03,.22+(q%3)*.05,.03,M.G]][0]),...ringOf(9,.29,(x,z,t,q)=>['ball',M.b,x*1.1,-.28-(q%3)*.05,z*1.15,.07,.08,.07,{m:'gem',g:1.2}])]],
+// what goes around the wrist; the glove below it is shared. x is the middle of this hand
+Hands:[
+(M,x,i)=>[['cuff',M.A,x,.2,0,.68,.66,.66,M.D],['band',M.T,x,.5,0,.74,.06,.72,M.G],M.gem(x,.24,.33)],
+(M,x,i)=>[['cuff',M.A,x,.18,0,.5,.6,.5,M.lea],...rep(3,j=>two(q=>[['rod',lt(HIDE,.35),x,.04+j*.14,.25,.025,.2,.025,{rz:q*.9,...M.lea}]])),['band',M.K,x,.45,0,.54,.06,.52,M.lea]],
+(M,x,i)=>rep(4,j=>[['band',j%2?lt(M.A,.14):M.A,x,.02+j*.13,0,.5+j*.055,.14,.48+j*.055,M.D]]).concat([rivet(M.T,x-.14,.3,.29,.06),rivet(M.T,x+.14,.3,.29,.06)]),
+(M,x,i)=>[['cuff',dk(M.A,.1),x,.12,0,.5,.5,.48,M.D],...rep(2,j=>ringOf(9,.25+j*.02,(a,z,t,q)=>['ball',(q+j)%2?'#d9cdb4':'#b8a888',x+a,.26+j*.14,z,.2,.22,.2,M.fur]))],
+(M,x,i)=>[['cuff',lt(M.A,.15),x,.16,0,.5,.58,.48,{m:'cloth'}],...rep(5,j=>[['hoop',j%2?M.A:lt(M.A,.3),x,-.02+j*.11,0,.46+j*.02,.45+j*.02,1.6,{rx:1.57+(j%2?.16:-.16),m:'cloth'}]]),['quill',M.b,x+i*.2,.3,.1,.5,-.5,.5,{rz:i*.4,m:'cloth'}]],
+(M,x,i)=>[['cuff',M.A,x,.18,0,.56,.6,.54,M.D],...[.02,.2,.38].map(y=>['cone_',M.T,x,y,.3+y*.06,.12,.24,.12,{rx:1.57,...M.G}]),...[.1,.3].map(y=>['cone_',M.T,x+i*.28,y,.05,.11,.22,.11,{rz:-i*1.57,...M.G}]),['band',M.T,x,.48,0,.62,.05,.6,M.G]],
+(M,x,i)=>[['cuff',dk(M.A,.15),x,.16,0,.52,.56,.5,M.lea],['rod',M.A,x,.2,.28,.5,.07,.5,{rx:1.57,...M.D}],['hoop',M.T,x,.2,.3,.5,.5,1.2,M.G],['ball',M.b,x,.2,.33,.18,.18,.12,{m:'gem',g:1.3}]],
+(M,x,i)=>[['cuff',M.A,x,.18,0,.54,.6,.52,M.lea],...[.06,.3].flatMap(y=>[['band',M.K,x,y,0,.53+y*.1,.08,.51+y*.1,M.lea],['hoop',M.T,x,y,.28+y*.03,.15,.13,1,M.G]]),['band',M.b,x,.47,0,.6,.06,.58,{m:'cloth'}]]],
+// belts: around the middle at y .4, 1.5 wide and 1.05 deep
+Waist:[
+M=>[...rep(3,j=>[['hoop',j%2?lt(HIDE,.5):lt(HIDE,.35),0,.3+j*.1,0,1.5,1.05,2.2,{rx:1.57+(j-1)*.03,m:'cloth'}]]),['ball',lt(HIDE,.4),.1,.4,.55,.26,.28,.2,{m:'cloth'}],...[[.02,.1,.5],[.2,.06,.42]].map(([x,y,h])=>['rod',lt(HIDE,.45),x,y,.58,.08,h,.08,{rz:x*.5,m:'cloth'}]),...[[.0,-.16],[.24,-.16]].map(([x,y])=>['ball',M.b,x,y,.58,.12,.16,.12,{m:'gem',g:1.2}])],
+M=>[['band',M.A,0,.4,0,1.5,.42,1.05,{m:'cloth'}],...rep(3,j=>[['hoop',dk(M.A,.2),0,.28+j*.12,0,1.5,1.05,.9,{rx:1.57,m:'cloth'}]]),['ball',M.b,.42,.4,.44,.3,.3,.22,{m:'cloth'}],['tasset',M.b,.46,.04,.46,.34,.8,.2,{rz:.12,ry:.5,m:'cloth'}],['tasset',dk(M.b,.15),.62,.08,.36,.28,.66,.2,{rz:.25,ry:.7,m:'cloth'}]],
+M=>[['band',dk(M.A,.3),0,.4,0,1.48,.2,1.03,M.lea],...ringOf(20,.5,(x,z,t,i)=>['hoop',i%2?M.T:lt(M.T,.2),x*1.5,.4,z*1.06,.24,.2,1.6,{ry:t+(i%2?.5:-.5),...M.G}]),['hoop',M.T,0,.38,.58,.42,.46,1.8,M.G],M.gem(0,.38,.58,.2),...rep(4,j=>[['hoop',j%2?M.T:lt(M.T,.2),.3+j*.02,.2-j*.11,.52,.14,.16,1.4,{ry:j%2?1.3:.2,...M.G}]])],
+M=>[['band',M.K,0,.44,0,1.5,.26,1.05,M.lea],...[-2,-1,0,1,2].map(i=>['tasset',i%2?M.A:lt(M.A,.1),i*.27,.1,.52-Math.abs(i)*.1,.42,.6,.4,{ry:i*.42,...M.D}]),['band',M.T,0,.56,0,1.53,.05,1.08,M.G],M.gem(0,.42,.56,.2)],
+M=>[['band',mixC(HIDE,M.A,.45),0,.5,0,1.5,.15,1.05,M.lea],['band',M.K,0,.3,0,1.52,.15,1.07,{rz:.06,...M.lea}],['hoop',M.T,0,.5,.56,.3,.28,1.8,M.G],['hoop',M.T,.18,.3,.55,.26,.24,1.6,M.G],...[-.5,-.34,.44,.56].map(x=>rivet(M.T,x,.5,.45-Math.abs(x)*.2,.06))],
+M=>[['band',mixC(HIDE,M.A,.3),0,.42,0,1.5,.24,1.05,M.lea],...[-.6,-.3,.3,.6].flatMap((x,i)=>[['box',mixC(HIDE,M.A,i%2?.5:.15),x,.2,.5-Math.abs(x)*.3,.24,.34,.16,{ry:x,...M.lea}],['box',dk(HIDE,.25),x,.34,.52-Math.abs(x)*.3,.26,.12,.18,{ry:x,...M.lea}],rivet(M.T,x*1.06,.26,.6-Math.abs(x)*.28,.05)]),['hoop',M.T,0,.42,.56,.3,.3,1.6,M.G],['rod',STEEL,.02,.12,.56,.05,.42,.05,{rz:.2,m:'metal'}]],
+M=>[...ringOf(18,.5,(x,z,t,i)=>['ball',i%2?'#cdbfa2':'#a8967a',x*1.42,.4,z*1.0,.34,.42,.26,M.fur]),['band',M.K,0,.4,0,1.66,.1,1.2,M.lea],...[-.3,-.1,.1,.3].map(x=>['claw',BONEC,x,.26,.6,.5,-.34,.3,{m:'bone'}]),['hoop',M.T,0,.44,.62,.26,.26,1.6,M.G]],
+M=>[['band',M.A,0,.4,0,1.5,.3,1.05,M.D],['rod',M.T,0,.4,.54,.66,.1,.6,{rx:1.57,...M.G}],['hoop',lt(M.T,.2),0,.4,.6,.64,.58,1.4,M.G],M.gem(0,.4,.62,.3,1.7),...two(i=>[['rod',M.T,i*.5,.4,.42,.34,.08,.3,{rx:1.57,ry:0,rz:-i*.5,...M.G}],M.gem(i*.52,.4,.47,.13)]),['band',M.T,0,.56,0,1.52,.04,1.07,M.G],['band',M.T,0,.24,0,1.52,.04,1.07,M.G]]],
+// one leg: x is its middle, hip at y 1.15, ankle at y .05
+Legs:[
+(M,x,i)=>[['leg',M.A,x,.66,0,.5,1.0,.52,{m:M.hard?'cloth':M.ma}],['skirt',M.A,x,.26,0,.56,.34,.56,{m:M.hard?'cloth':M.ma}],['band',M.K,x,.1,0,.42,.1,.44,M.lea]],
+(M,x,i)=>[['leg',M.A,x,.62,0,.44,1.1,.46,M.hard?{m:'leather'}:M.D],['box',mixC(M.b,M.A,.4),x+i*.02,.62,.22,.24,.26,.05,{rz:i*.12,m:'cloth'}],['box',dk(M.A,.25),x-i*.05,.96,.21,.18,.16,.04,{rz:-.2,m:'cloth'}],...rep(4,j=>[['rod','#e6dcc4',x+i*.02-.09+j*.06,.75,.25,.015,.06,.015,{}]]),['band',M.K,x,.14,0,.4,.07,.42,M.lea]],
+(M,x,i)=>[['leg',dk(M.A,.4),x,.62,0,.42,1.1,.44,{m:'dark'}],['greave',M.A,x,.38,.01,.44,.68,.46,M.D],['lame',lt(M.A,.1),x,.7,.12,.38,.38,.38,{rx:1.3,...M.D}],['tasset',M.A,x*1.05,1.0,.06,.5,.5,.6,{ry:i*.2,...M.D}],['rod',M.T,x,.38,.25,.05,.56,.04,M.G],['band',M.T,x,.1,0,.42,.05,.44,M.G]],
+(M,x,i)=>[['leg',M.A,x,.62,0,.44,1.1,.46,{m:'cloth'}],...rep(6,j=>[['hoop',j%2?lt(M.A,.3):M.b,x,.1+j*.11,0,.38+j*.016,.4+j*.016,1.3,{rx:1.57+(j%2?.22:-.22),m:'cloth'}]])],
+(M,x,i)=>[['leg',M.A,x,.62,0,.44,1.1,.46,M.hard?{m:'leather'}:M.D],['rod',M.b,x+i*.2,.62,.04,.05,1.0,.1,{rz:i*.03,m:'cloth'}],...rep(5,j=>[rivet(M.T,x+i*.215,.22+j*.19,.1,.07)]),['band',M.K,x,.44,0,.43,.06,.45,M.lea],['hoop',M.T,x,.44,.22,.12,.11,1,M.G]],
+(M,x,i)=>[['leg',dk(M.A,.35),x,.62,0,.42,1.1,.44,{m:'leather'}],...[-1,0,1].map(j=>['tasset',(j+1)%2?M.b:M.A,x+j*.13,.86,.2-Math.abs(j)*.05,.24,.72,.24,{ry:j*.4,m:M.hard?M.ma:'cloth'}]),['band',M.T,x,.3,0,.4,.06,.42,M.G]],
+(M,x,i)=>[['leg',dk(M.A,.2),x,.62,0,.42,1.1,.44,M.lea],...rep(3,j=>ringOf(8,.2,(a,z,t,q)=>['ball',(q+j)%2?'#cdbfa2':'#a8967a',x+a*1.05,.24+j*.15,z*1.05,.18,.24,.18,M.fur])),['band',M.K,x,.62,0,.46,.07,.48,M.lea]],
+(M,x,i)=>[['leg',dk(M.A,.4),x,.62,0,.42,1.1,.44,{m:'leather'}],...rep(4,j=>[['band',j%2?M.A:lt(M.A,.15),x,.96-j*.13,0,.5-j*.02,.13,.52-j*.02,M.D]]),['lame',M.T,x,.42,.14,.3,.3,.3,{rx:1.35,...M.G}],['greave',M.A,x,.2,.01,.4,.34,.42,M.D]]],
+// one boot: x is its middle, the sole at y 0, the toe towards +z
+Feet:[
+(M,x,i)=>[['foot',M.A,x,.15,.14,.76,.4,.88,M.D],['band',lt(M.A,.15),x,.36,-.06,.46,.1,.52,M.D],['hoop',M.T,x,.26,.24,.2,.16,1.2,{rx:-.7,...M.G}]],
+(M,x,i)=>[['greave',M.A,x,.56,-.1,.46,.76,.5,M.lea],['foot',dk(M.A,.1),x,.17,.14,.8,.46,.92,M.lea],['skirt',lt(M.A,.15),x,.9,-.1,.66,.3,.7,{rx:3.14,...M.lea}],['band',M.K,x,.42,-.08,.44,.07,.48,M.lea],['hoop',M.T,x,.42,.15,.14,.13,1.2,M.G]],
+(M,x,i)=>[['greave',M.A,x,.6,-.1,.46,.84,.5,M.D],...rep(4,j=>[['lame',j%2?lt(M.A,.12):M.A,x,.17+j*.05,.44-j*.13,.4,.3,.32,{rx:.35,...M.D}]]),['foot',dk(M.A,.1),x,.16,.12,.8,.42,.94,M.D],['cone_',M.T,x,.16,.66,.14,.24,.14,{rx:1.57,...M.G}],['band',M.T,x,1.0,-.1,.5,.07,.54,M.G]],
+(M,x,i)=>[['foot','#c98f66',x,.17,.14,.66,.36,.82,{}],['foot',M.K,x,.05,.14,.8,.16,.94,M.lea],...rep(3,j=>[['hoop',M.A,x,.2+j*.05,.3-j*.16,.4,.34,1.6,{rx:-.5,...M.lea}]]),...rep(3,j=>[['hoop',M.A,x,.44+j*.15,-.1,.36+j*.03,.38+j*.03,1.2,{rx:1.57+(j%2?.3:-.3),...M.lea}]]),['ball',M.b,x,.42,.1,.13,.13,.09,{m:'gem',g:1.3}]],
+(M,x,i)=>[['greave',dk(M.A,.1),x,.5,-.1,.46,.7,.5,M.lea],['foot',dk(M.A,.15),x,.17,.14,.84,.48,.94,M.lea],...rep(3,j=>ringOf(8,.23,(a,z,t,q)=>['ball',(q+j)%2?'#d9cdb4':'#b8a888',x+a,.5+j*.17,-.1+z,.2,.26,.2,M.fur])),...two(q=>[['rod',M.K,x,.6,.16,.03,.5,.03,{rz:q*.6,...M.lea}]])],
+(M,x,i)=>[['foot',M.A,x,.17,.12,.72,.42,.96,{m:'cloth'}],['claw',M.A,x,.2,.56,.7,.5,.5,{rx:1.0,ry:3.14,m:'cloth'}],['ball',M.b,x,.5,.62,.13,.13,.13,{m:'gem',g:1.4}],['skirt',M.b,x,.5,-.08,.62,.3,.66,{rx:3.14,m:'cloth'}],['band',M.T,x,.38,-.06,.46,.06,.5,M.G]],
+(M,x,i)=>[['greave',M.A,x,.56,-.1,.5,.76,.54,M.lea],['foot',M.A,x,.18,.14,.9,.5,.96,M.lea],['ball',M.T,x,.18,.42,.5,.34,.36,M.G],['foot','#14100e',x,.05,.14,.98,.2,1.04,{m:'rubber'}],...[.4,.62,.84].flatMap(y=>[['band',M.K,x,y,-.08,.5,.07,.54,M.lea],['hoop',M.T,x+i*.1,y,.18,.12,.11,1.1,M.G]])],
+(M,x,i)=>[['foot',dk(M.A,.1),x,.16,.14,.72,.4,.86,{m:'cloth'}],...rep(6,j=>[['hoop',j%2?lt(M.A,.3):M.A,x,.3+j*.12,-.1,.38+j*.012,.4+j*.012,2,{rx:1.57+(j%2?.2:-.2),m:'cloth'}]]),...rep(2,j=>[['hoop',lt(M.A,.3),x,.2,.2+j*.18,.42-j*.06,.34-j*.06,1.6,{m:'cloth'}]])]],
+// back: f parts sit in front at the collar, the rest hangs behind
+Back:[
+M=>[['cape',M.A,0,.55,0,1.25,1.5,1.2,{m:M.hard?'cloth':M.ma}],['rod',M.T,0,1.2,.25,.04,.5,.04,{rz:1.57,f:1,...M.G}],...two(i=>[['ball',M.T,i*.28,1.24,.22,.16,.16,.1,{f:1,...M.G}]])],
+M=>[['cape',dk(M.A,.2),0,.5,-.04,1.3,1.56,1.2,{m:'cloth'}],['cape',M.b,0,.78,.06,1.12,1.0,1.16,{m:'cloth'}],...[-.4,-.12,.2,.46].map((x,i)=>['tasset',dk(M.A,.2),x,-.2-i%2*.1,-.1,.24,.5,.1,{rz:x*.3,m:'cloth'}]),['hoop',M.K,0,1.28,.02,.72,.5,1.6,{rx:1.35,f:1,...M.lea}]],
+M=>[['cape',M.A,0,.86,0,1.3,.86,1.2,{m:M.hard?'cloth':M.ma}],['cape',lt(M.A,.12),0,1.04,.06,1.2,.5,1.2,{m:M.hard?'cloth':M.ma}],...rep(7,i=>[['drop',M.b,(i-3)*.17,.42+Math.abs(i-3)*.02,-.06,.1,.2,.1,{rx:3.14,m:'gem',g:1.15}]]),['ball',M.T,0,1.22,.27,.2,.2,.12,{f:1,...M.G}]],
+M=>[['cape',M.A,0,.55,0,1.25,1.5,1.2,{m:'cloth'}],...ringOf(13,.34,(x,z,t,i)=>['ball',i%2?'#e0d6c2':'#bfb094',x*1.15,1.24,z*.5,.26,.26,.22,{f:1,...M.fur}]),...rep(9,i=>[['ball',i%2?'#e0d6c2':'#bfb094',(i-4)*.135,-.18,-.14,.18,.18,.16,M.fur]])],
+M=>[['cape',dk(M.A,.1),0,.7,0,1.1,1.1,1.1,M.lea],['box',mixC(HIDE,M.A,.35),0,.62,-.2,.7,.8,.34,M.lea],['box',mixC(HIDE,M.A,.15),0,.94,-.2,.76,.24,.4,M.lea],['rod',M.b,0,1.16,-.2,.24,.9,.24,{rz:1.57,m:'cloth'}],...two(i=>[['rod',M.K,i*.2,.66,-.39,.07,.76,.04,M.lea],['hoop',M.T,i*.2,.72,-.41,.12,.12,1.2,M.G],['rod',M.K,i*.26,1.18,.1,.08,.5,.06,{rx:1.2,f:1,...M.lea}]])],
+M=>[['cape',M.A,0,.55,0,1.25,1.5,1.2,{m:'cloth'}],['cape',M.b,0,.55,-.04,.44,1.44,1.22,{m:'cloth'}],...[.1,.95].map(y=>['rod',M.T,0,y,-.2,.05,.9,.05,{rz:1.57,...M.G}]),['hoop',M.T,0,1.28,.02,.72,.5,1.4,{rx:1.35,f:1,...M.G}],M.gem(0,1.2,.27,.14)].map(p=>p[0]=='gem'?[...p.slice(0,8),{...p[8],f:1}]:p),
+M=>[['cape',dk(M.A,.3),0,.6,.04,1.1,1.3,1.1,{m:'cloth'}],...rep(3,j=>rep(7-j,i=>[['quill',(i+j)%2?M.A:lt(M.A,.25),(i-(6-j)/2)*.16,1.16-j*.3,-.12-j*.02,1.2,-.7,.7,{rz:(i-(6-j)/2)*.09,m:'feather'}]])),['hoop',M.T,0,1.28,.02,.72,.5,1.4,{rx:1.35,f:1,...M.G}]],
+M=>[['cape',dk(M.A,.35),0,.55,.02,1.2,1.46,1.16,M.lea],...rep(5,j=>rep(6-(j%2),i=>[['tasset',(i+j)%3?M.A:lt(M.A,.18),(i-(5-(j%2))/2)*.2,1.06-j*.25,-.14,.3,.4,.2,{ry:3.14,...M.D}]])),...rep(7,i=>[['hoop',i%2?M.T:lt(M.T,.2),(i-3)*.08,1.18-.05*(3-Math.abs(i-3)),.26,.12,.1,1.4,{ry:i%2?1.2:.2,f:1,...M.G}]])]],
+// necklaces: the chain is shared; these hang from it around y .16
+Neck:[
+M=>[-3,-2,-1,0,1,2,3].map(i=>['claw',BONEC,i*.14,.3+Math.abs(i)*.07-(i?0:.05),.02,.5,-.36-(i?0:.14),.3,{rz:i*.16,m:'bone'}]),
+M=>[['rod',M.T,0,.12,.04,.56,.1,.56,{rx:1.57,...M.G}],['hoop',lt(M.T,.2),0,.12,.1,.54,.54,1.4,M.G],['star8',M.b,0,.12,.14,.4,.4,.3,{m:'gem',g:1.3}]],
+M=>rep(11,i=>{const t=(i-5)*.24;return[['ball',i%2?M.b:lt(M.A,.2),Math.sin(t)*.5,.66-Math.cos(t)*.52,.06,.17,.17,.17,{m:i%2?'gem':'wax',g:1.1}]]}),
+M=>rep(3,j=>rep(9,i=>{const t=(i-4)*.26;return[['hoop',(i+j)%2?M.T:lt(M.T,.2),Math.sin(t)*(.42+j*.04),.7-j*.14-Math.cos(t)*.44,.05+j*.02,.12,.1,1.3,{ry:i%2?1.3:.2,rz:t,...M.G}]]})).concat([M.gem(0,-.06,.14,.2)]),
+M=>[['hoop',M.T,0,.62,0,1.0,1.0,3,M.G],...two(i=>[['ball',M.b,i*.16,.14,.03,.24,.24,.22,{m:'gem',g:1.3}],['band',lt(M.T,.2),i*.26,.18,.02,.2,.1,.2,{rz:i*.9,...M.G}]])],
+M=>[['hoop',M.A,0,.66,0,.94,.84,5,{rx:.2,m:'cloth'}],['tasset',M.b,.1,.02,.14,.34,.86,.2,{rz:.14,m:'cloth'}],['tasset',M.A,-.14,.08,.1,.32,.7,.2,{rz:-.12,m:'cloth'}],['ball',M.A,0,.36,.12,.28,.26,.2,{m:'cloth'}]],
+M=>[['box',M.T,0,.08,.06,.44,.52,.14,M.G],['box',dk(M.T,.3),0,.08,.13,.32,.38,.04,M.G],M.gem(0,.08,.16,.18,1.7),...two(i=>[rivet(lt(M.T,.3),i*.17,.28,.14),rivet(lt(M.T,.3),i*.17,-.12,.14)]),['hoop',M.T,0,.38,.04,.14,.14,1.4,M.G]],
+M=>[['shard',M.b,0,-.04,.06,.24,.72,.22,{m:'gem',g:1.5}],...two(i=>[['shard',lt(M.b,.25),i*.17,.1,.03,.14,.42,.14,{rz:i*.35,m:'gem',g:1.4}]]),['claw',M.T,0,.3,.08,.9,-.3,.5,M.G],['band',M.T,0,.33,.04,.26,.12,.26,M.G]]],
+Ring:[
+M=>[['hoop',M.T,0,.5,0,1.14,1.14,4.4,M.G],...rep(7,i=>{const t=(i-3)*.34;return[['box',M.b,Math.sin(t)*.57,.5+Math.cos(t)*.57,.1,.05,.14,.06,{rz:-t,m:'gem',g:1.6}]]})],
+M=>[['hoop',M.T,0,.42,0,1.1,1.1,2.8,M.G],['box',M.T,0,1.06,0,.66,.3,.56,M.G],['box',dk(M.T,.3),0,1.22,0,.54,.04,.44,M.G],['star8',M.b,0,1.25,0,.34,.3,.34,{rx:1.57,m:'gem',g:1.5}]],
+M=>[['hoop',M.T,-.05,.42,-.08,1.1,1.1,1.8,{ry:.2,...M.G}],['hoop',lt(M.T,.25),.05,.42,.1,1.1,1.1,1.8,{ry:-.2,...M.G}],...[-.2,.02,.24].map((x,i)=>M.gem(x,1.0-Math.abs(x)*.3,.06,.2-i%2*.04))],
+M=>[...rep(22,i=>{const t=i*.2856;return[['ball',i%2?M.T:lt(M.T,.25),Math.sin(t)*.53,.45+Math.cos(t)*.53,0,.2,.13,.2,{rz:-t+.6,...M.G}]]}),['gem',M.b,0,1.1,0,.36,.34,.34,{m:'gem',g:1.5}]],
+M=>[['hoop',M.T,0,.42,0,1.1,1.1,2,M.G],...ringOf(4,.16,(x,z,t)=>['claw',M.T,x,1.1,z,.5,.62,.4,{ry:t+3.14,...M.G}]),['shard',M.b,0,1.36,0,.4,.66,.4,{m:'gem',g:1.55}]],
+M=>[['hoop',M.T,0,.42,0,1.1,1.1,2.2,M.G],['bowl',M.T,0,.98,0,.6,.26,.56,M.G],['ball',M.b,0,1.14,0,.28,.26,.28,{m:'gem',g:1.6}],...ringOf(7,.25,(x,z,t,i)=>['ball',i%2?lt(M.b,.4):M.T,x,1.08,z,.17,.17,.17,{m:'gem',g:1.3}])],
+M=>[['hoop',BONEC,0,.42,0,1.1,1.1,2.8,{m:'bone'}],['skullt',BONEC,0,1.12,.04,.6,.62,.56,{m:'bone'}],...two(i=>[['ball',M.b,i*.12,1.13,.3,.13,.13,.08,{m:'gem',g:2}]])],
+M=>[['hoop',M.T,0,.42,0,1.1,1.1,2.4,M.G],['hoop',lt(M.T,.1),.02,.42,.14,1.04,1.04,1.6,{ry:.16,...M.G}],['ball',M.T,.1,1.02,.16,.34,.24,.3,M.G],...two(i=>[['ball',M.b,.16+i*.0,1.08,.3*(i>0?1:.6),.07,.07,.06,{m:'gem',g:2.2}],['claw',lt(M.T,.2),.0,1.1,.16+i*.1,.3,.34,.3,{rz:.8,...M.G}]])]],
+Trinket:[
+M=>[['band',M.T,0,.04,0,.86,.12,.86,M.G],['bowl',M.T,0,.22,0,.72,.36,.72,M.G],['ball',lt(M.a,.1),0,.72,0,.82,.82,.82,{m:'gem',g:1.05}],['hoop',M.T,0,.72,0,.9,.9,.8,{rx:1.57,ry:.3,...M.G}],['star8',M.b,0,.72,.3,.34,.34,.2,{m:'gem',g:1.6}]],
+M=>[...[0,1.3].map(y=>['rod',M.T,0,y+.04,0,.84,.1,.84,M.G]),['cone_','#dff0f6',0,.38,0,.66,.6,.66,{m:'gem'}],['cone_','#dff0f6',0,.98,0,.66,-.6,.66,{m:'gem'}],['cone_',M.b,0,.24,0,.5,.3,.5,{m:'gem',g:1.4}],...ringOf(4,.36,(x,z)=>['rod',M.T,x,.68,z,.07,1.26,.07,M.G])],
+M=>[['rod',M.T,0,.08,0,.74,.12,.74,M.G],['rod',M.b,0,.52,0,.52,.74,.52,{m:'gem',g:1.5}],['flamef','#fff0c0',0,.5,0,.26,.5,.26,{m:'gem',g:2.6}],...ringOf(6,.3,(x,z)=>['rod',dk(M.T,.3),x,.52,z,.05,.8,.05,M.G]),['cone_',M.T,0,1.06,0,.8,.34,.8,M.G],['hoop',M.T,0,1.34,0,.3,.3,1.2,M.G]],
+M=>[['box',mixC(OAK,M.A,.4),0,.3,0,.6,.56,.5,{m:'wood'}],['box',mixC(OAK,M.A,.2),0,.86,0,.7,.56,.56,{m:'wood'}],...two(i=>[['ball',M.b,i*.16,.94,.29,.15,.15,.08,{m:'gem',g:2}],['box',mixC(OAK,M.A,.3),i*.44,.5,0,.16,.5,.3,{m:'wood'}]]),['box','#140e0a',0,.72,.29,.34,.1,.05,{}],['quill',M.b,-.12,1.14,0,.9,.6,.7,{rz:.3,m:'feather'}],['quill',M.T,.12,1.14,0,.9,.5,.7,{rz:-.3,m:'feather'}]],
+M=>[['rod',M.T,0,.5,0,1.1,.2,1.1,{rx:1.57,...M.G}],['rod','#f4ecd8',0,.5,.1,.9,.05,.9,{rx:1.57,m:'bone'}],...ringOf(12,.38,(x,z)=>['ball','#2a2018',x,.5+z,.14,.05,.05,.03,{}]),['rod','#2a2018',.08,.58,.15,.05,.34,.02,{rz:-.5}],['rod',M.b,-.1,.5,.15,.05,.26,.02,{rz:1.2,m:'gem',g:1.3}],['hoop',lt(M.T,.2),0,.5,.12,1.04,1.04,1.3,M.G],['band',M.T,0,1.1,0,.2,.16,.2,M.G],['hoop',M.T,0,1.28,0,.3,.28,1.3,M.G]],
+M=>[['ball','#cfe4ea',0,.42,0,.9,.86,.9,{m:'gem'}],['ball',M.b,0,.34,0,.78,.62,.78,{m:'gem',g:1.5}],['rod','#cfe4ea',0,.96,0,.26,.4,.26,{m:'gem'}],['rod',OAK,0,1.22,0,.22,.2,.22,{m:'wood'}],['band',M.T,0,.82,0,.32,.08,.32,M.G],['box','#efe2bc',0,.4,.44,.34,.26,.04,{m:'bone'}]],
+M=>[['dome',M.T,0,.34,0,1.0,1.3,1.0,M.G],['band',lt(M.T,.15),0,.16,0,1.06,.12,1.06,M.G],['ball',dk(M.T,.3),0,.06,0,.26,.26,.26,M.G],['rod',mixC(OAK,M.A,.3),0,1.14,0,.14,.5,.14,{m:'wood'}],['ball',M.b,0,1.42,0,.22,.22,.22,{m:'gem',g:1.3}]],
+M=>[['horn',BONEC,-.1,.2,0,1.5,1.5,1.5,{rz:-.5,m:'bone'}],['band',M.T,-.1,.28,0,.5,.14,.5,{rz:-.2,...M.G}],['band',M.T,.16,.66,0,.36,.1,.36,{rz:-.7,...M.G}],M.gem(-.1,.28,.26,.16),['rod',M.K,.1,.1,0,.05,.9,.05,{rz:1.2,...M.lea}]]]};
+// class weapons of ordinary make: the same weapon with other metal, grip, size of head and a few extras
+const WVAR=[[1,null],[1.0,'ribbon'],[1.1,'studs'],[.94,'gem'],[1.06,'bone']];
+function weaponMake(k,s){const [z,x]=WVAR[s.f||0],M=gmat(s),top=k=='bow'||k=='lute'||k=='wraps'||k=='book'?.4:1.1,p=weaponGear(k,s.c1,s.c2,0).map(q=>{const o=q[8]||{};if(o.m=='steel')return[q[0],mixC(q[1],s.c1,.35),q[2],q[3],q[4],q[5]*z,q[6]*z,q[7],o];if(o.m=='oak')return[q[0],mixC(q[1],s.c1,.3),...q.slice(2)];if(o.m=='gold'&&s.f!=3)return[q[0],M.T,...q.slice(2,8),{...o,m:M.mt}];return q});
+if(k=='bow')return p;if(x=='ribbon')p.push(['quill',s.c2,.1,top-.35,.08,.7,-.7,.6,{rz:.35,m:'cloth'}],['quill',dk(s.c2,.2),.04,top-.35,.1,.6,-.9,.6,{rz:.1,m:'cloth'}]);if(x=='studs')p.push(...[0,1,2].map(j=>rivet(M.T,0,top-.5+j*.14,.09,.08)));if(x=='gem')p.push(['gem',s.c2,0,top-.42,.1,.14,.18,.1,{rx:1.4,m:'gem',g:1.8}]);if(x=='bone')p.push(['claw',BONEC,.08,top-.4,.02,.5,.4,.4,{rz:-.8,ry:3.14,m:'bone'}],['claw',BONEC,-.08,top-.4,.02,.5,.4,.4,{rz:.8,ry:3.14,m:'bone'}]);return p}
+// which model a piece uses. ordinary gear walks through the list by make and dungeon; a few sets that shared a cut with others have one of their own
+const SETZ=Object.fromEntries(Object.entries({
+// head, shoulders, chest, hands, legs, feet, then waist, back, neck, trinket; - keeps the cut of the set's look
+wizard0:'8,4,5,0,0,5',wizard2:'7,-,9,6,-,-',rogue0:'2,8,4,7,4,1',rogue2:'2,9,3,5,3,7',cleric0:'2,9,5,0,5,0',cleric1:'7,0,5,2,2,-',druid0:'-,4,4,1,3,3',druid2:'-,-,2,-,5,-',ranger0:'6,8,6,1,1,4',ranger1:'4,-,0,1,7,1',
+barbarian0:'10,3,6,3,6,4',barbarian1:'11,2,1,5,2,2',barbarian2:'-,-,9,-,-,-',paladin0:'3,5,7,7,7,6',bard0:'4,9,8,0,4,5',bard2:'7,-,8,-,5,-',monk0:'7,4,2,4,0,3',monk1:'1,7,0,6,3,5',warlock0:'8,9,4,1,1,5',warlock1:'-,9,9,7,5,-',
+tinker0:'9,8,8,7,1,6',tinker1:'0,5,1,2,2,6',necro0:'0,8,8,7,1,6',necro2:'-,9,5,0,5,-',1:'-,4,-,1,1,1,0,1,0',2:'9,5,9,2,2,6,5,4,6,4',3:'-,-,-,-,-,-,2,3,7',4:'-,-,0,5,7,2,6,7'}).map(([k,t])=>[k,Object.fromEntries(t.split(',').map((v,i)=>[['Head','Shoulders','Chest','Hands','Legs','Feet','Waist','Back','Neck','Trinket'][i],v=='-'?null:+v]))]));
+// what a head piece leaves to be seen does not depend on its material but on its cut. each cut behaves like the old look named here: hair, beard and ears follow from that
+const HEADAS=['pirate','cloth','leather','plate','cloth','cloth','cloth','crystal','pirate','cloth','pirate','plate'];
+const headAs=s=>{const L=GD.Head,z=SETZ[s.id],i=s.pl?(s.f*3+s.s*2)%L.length:z&&z.Head!=null?z.Head:null;return i==null?s.look:HEADAS[i]};
+// fur: soft tufts hanging down, in a tone that leans towards the piece
+const tuft=(P_,M)=>P_.map(p=>p[0]=='ball'&&(p[8]||{}).m=='fur'&&p[1]!=M.b&&p[1]!=dk(M.b,.2)?['drop',mixC(p[1],M.A,.42),p[2],p[3]-.03,p[4],p[5]*1.05,p[6]*1.55,p[7]*1.05,{...p[8],rx:3.14}]:p);
+const cutOf=(slot,s)=>{const L=GD[slot];if(!L)return null;const z=SETZ[s.id],i=s.pl?(s.f*3+s.s*2)%L.length:z&&z[slot]!=null?z[slot]:null;return i==null?null:(M,...a)=>tuft(L[i](M,...a),M)};
+// the parts of a slot as its icon shows them, emblem left out
+const gloveOf=(M,x,i,bare)=>{const H=M.hard?dk(M.A,.1):M.A,F=M.hard?M.A:dk(M.A,.08);return[['palm',H,x,-.2,0,.42,.38,.27,M.D],...[-1.5,-.5,.5,1.5].map(j=>['finger',F,x+j*.1,-.5+Math.abs(j)*.025,.02,.105,.32,.13,{rx:-.12,rz:j*.05,...M.D}]),['finger',F,x-i*.25,-.25,.06,.115,.3,.14,{rz:-i*.6,...M.D}]]};
+function cutParts(slot,s){const f=cutOf(slot,s);if(!f)return null;const M=gmat(s);switch(slot){
+case'Shoulders':return[...shift(f(M,-1),-.52,.4,0,null,1.15),...shift(f(M,1),.52,.4,0,null,1.15),['rod',M.K,0,.36,0,.07,.5,.05,{rz:1.57,...M.lea}]];
+case'Hands':return two(i=>[...f(M,i*.37,i),...gloveOf(M,i*.37,i)]);
+case'Legs':return[['band',M.K,0,1.3,0,.92,.14,.6,M.lea],['band',M.T,0,1.3,.28,.2,.08,.2,{rx:1.57,...M.G}],['skirt',M.hard?dk(M.A,.3):M.A,0,1.12,0,.98,.34,.66,M.D],...two(i=>f(M,i*.25,i))];
+case'Feet':return two(i=>f(M,i*.34,i));
+case'Neck':return[...ringOf(26,.5,(x,z,t,i)=>['hoop',i%2?M.T:dk(M.T,.15),x*.95,.82+z*.98,0,.13,.1,.9,{ry:i%2?1.57:0,rz:-t,...M.G}]),...f(M)];
+case'Head':return shift(headOf(s),0,.6,0);
+case'Chest':return[...f(M),...two(i=>[['sleeve',dk(M.A,.15),i*.5,.72,0,.28,.44,.3,{rz:i*.42,m:M.hard?'dark':M.ma}]])];
+default:return f(M)}}
+const headOf=s=>{const f=cutOf('Head',s);if(!f)return headGear(s.look,s.c1,s.c2);const M=gmat(s);if(headAs(s)=='crystal'||headAs(s)=='pirate')return f(M);return[...f(M),['coif',dk(M.A,.3),0,-.07,-.02,.8,.5,.79,M.D]]},padOf=(s,i)=>{const f=cutOf('Shoulders',s);return f?f(gmat(s),i):padGear(s.look,s.c1,s.c2,i)},chestOf=s=>{const f=cutOf('Chest',s);return f?f(gmat(s)):chestGear(s.look,s.c1,s.c2)};
+
+// ---------- the same parts, worn ----------
+// moves icon parts onto the body: from the icon's point (x0,y0) to (x,y,z), sizes along
+// a part that lies on its side is stretched along the sides it shows, so its sizes trade places
+const wear=(P_,x0,y0,x,y,z,sx,sy,sz,sw)=>P_.map(([k,c,a,b,d,p,q,r,o={}])=>{const lx=Math.abs(Math.abs(o.rx||0)-1.571)<.45,lz=!lx&&Math.abs(Math.abs(o.rz||0)-1.571)<.3,ly=!lx&&!lz&&Math.abs(Math.sin(o.ry||0))>.8,[u,v,w]=lx?[sx,sz,sy]:lz?[sy,sx,sz]:ly?[sz,sy,sx]:[sx,sy,sz];return[k,c,(a-x0)*sx+x,(b-y0)*sy+y,d*sz+z,p*u,q*v,r*w,sw?{...o,sw}:o]});
+// how far a body armor reaches out where the belt goes, half width and half depth
+const GIRTH={},girth=k=>GIRTH[k]||(GIRTH[k]=(()=>{const p=shape(k).attributes.position;let x=0,z=0;for(let i=0;i<p.count;i++)if(p.getY(i)<.14){x=Math.max(x,Math.abs(p.getX(i)));z=Math.max(z,Math.abs(p.getZ(i)))}return[x,z]})());
+const emblem=(s,x,y,z,k,sw)=>MOTIF[s.id]&&!s.leg?shift(MOTIF[s.id](s.c1,s.c2),x,y,z,sw||null,k):[];
+const halfOf=(P_,i)=>P_.filter(p=>p[2]*i>.05);
+function wornLegs(s,B,ls){const P_=itemParts('Legs',s);return two(i=>[...wear(halfOf(P_,i).filter(p=>p[3]<1.1),i*.25,.05,i*.24*B,.09,0,.95*B,.56,.97,ls(i)),...emblem(s,i*.25*B,.43,.29,.25,ls(i))])}
+function wornFeet(s,B,ls){const P_=itemParts('Feet',s),k=.6+.12*B;return two(i=>[...wear(halfOf(P_,i),i*.34,0,i*.24*B,.015,0,k,.56,k*.98,ls(i)),...emblem(s,i*.25*B,.4,.2,.22,ls(i))])}
+function wornWaist(s,B,chest){const [gx,gz]=chest?girth(chestOf(chest)[0][0]):[.455,.305],kx=(gx*1.12+.035)*B/.75,kz=(gz*1.12+.035)*B/.525;return[...wear(itemParts('Waist',s),0,.4,0,.78,0,kx,.56,kz),...emblem(s,0,.79,.62*kz+.06,.3)]}
+function wornNeck(s,B,chest){const all=itemParts('Neck',s),P_=s.look=='bubble'?all:all.slice(26),z=(chest?.44:.36)*B;return[['hoop',trimOf(s.look,s.c2)[0],0,1.5,.12*B,.46*B,.42,.8,{rx:.9,m:'gold'}],...wear(P_.slice(0,40),0,.3,0,1.38,z,.42,.42,.3),...emblem(s,0,1.28,z+.06,.26)]}
+function wornBack(s,B){const P_=itemParts('Back',s),q=[.05,0,1.5,0],front=p=>(p[8]||{}).f||p[0]!='cape'&&p[4]>.05&&p[3]>1.1,out=[];for(const p of P_){const [k,c,x,y,z,a,b,d,o={}]=p;
+if(k=='cape')out.push([k,c,0,.86+(y-.55)*.9,-.34*B-z*.8,a*.76*B,b*.906,d*.75,{...o,ry:3.14,sw:q}]);else if(front(p))out.push([k,c,x*.95*B,1.47+(y-1.24)*.6,z*.9*B,a*.72*B,b*.72,d*.72,o])}
+const back=P_.filter(p=>p[0]!='cape'&&!front(p)),m=new THREE.Matrix4().makeTranslation(0,1.48,-.33*B-.03).multiply(new THREE.Matrix4().makeRotationX(.2)).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeScale(.76*B,.9,.8)).multiply(new THREE.Matrix4().makeTranslation(0,-1.24,0));
+out.push(...holdAt(back,m,q));if(MOTIF[s.id])out.push(...holdAt(MOTIF[s.id](s.c1,s.c2),MTX(VEC(0,.92,-.4*B-.1),[0,Math.PI,0],.5*B),q));return out}
+// what goes around the forearm, its middle at the origin, and what sits on the knuckles
+const wornCuff=(s,i)=>{const f=cutOf('Hands',s),P_=f?f(gmat(s),0,i):halfOf(itemParts('Hands',s),i).filter(p=>p[3]>-.04).map(p=>[p[0],p[1],p[2]-i*.37,...p.slice(3)]);return[...shift(P_,0,-.2,0),...emblem(s,0,.04,.36,.34)]};
+const wornKnuck=s=>s.look=='spike'||s.look=='bone'?[-1,0,1].map(j=>['claw',trimOf(s.look,s.c2)[0],j*.065,.03,.14,.2,.2,.18,{rx:.8,m:trimOf(s.look,s.c2)[1]}]):[];
 
 // ---------- the emblem of every set. each is a small sculpture facing +z, about one unit across ----------
 // it crowns the helm, stands on the shoulders, sits on the chest and the buckle, and marks the corner of the icon
@@ -2782,7 +2959,7 @@ if(h=='barbarian')p.push(['maneW',c,0,0,-.02,.68,.62,.7,f],...both(i=>[['braid',
 if(h=='druid')p.push(['maneW',c,0,0,-.01,.64,.72,.64,f],...both(i=>[['braid',c,i*.3,-.42,.14,.2,.74,.2,f],['quill','#6fae3f',i*.3,-.68,.2,i*.7,-.22,.6,{rz:i*.3,m:'cloth'}],['ball',i>0?'#ffcf5a':'#ff8ab8',i*.3,-.16,.235,.08,.08,.05,{g:1.1}]]));
 if(h=='bard')p.push(['maneB',c,0,0,0,.62,.5,.62,f],...both(i=>[0,1,2].map(j=>['curl',c,i*(.33-j*.07),-.3-j*.015,-.06-j*.12,.36,.4,.36,{m:'fur',ry:j*2+i}])));
 if(h=='necro')p.push(['maneN',c,0,0,0,.6,.5,.58,f],...both(i=>[0,1].map(j=>['strand',c,i*(.28-j*.03),-.32,.14-j*.12,.36,.8-j*.1,.36,f])));
-if(h=='ranger')p.push(['band',GOLD,0,-.02,-.36,.15,.09,.15,{rx:1.2,m:'gold'}],['braid',c,0,-.5,-.46,.3,1.05,.3,f],['band',GOLD,0,-.9,-.46,.14,.07,.14,{m:'gold'}]);
+if(h=='ranger'){const z=o.caped?-.66:-.46;p.push(['band',GOLD,0,-.02,-.36,.15,.09,.15,{rx:1.2,m:'gold'}],['braid',c,0,-.5,o.caped?-.57:z,.3,1.05,.3,{...f,rx:o.caped?.2:0}],['band',GOLD,0,-.9,z,.14,.07,.14,{m:'gold'}])}
 if(h=='cleric')p.push(...Array.from({length:22},(_,i)=>{const a=1.05+i/21*4.18,y=-.04-(i%2)*.13;return['ball',c,Math.sin(a)*.32,y,Math.cos(a)*.31,.17,.17,.17,f]}));
 if(bare){if(h=='rogue')p.push(...[-2,-1,0,1,2].map(i=>['claw',c,i*.075-.03,.2,.18-Math.abs(i)*.02,.62,-.2,.34,{rz:-.35+i*.12,m:'fur'}]));
 if(h=='cleric')p.push(...Array.from({length:34},(_,i)=>{const y=.1+(i%5)*.062,t=i*2.4,r=Math.sqrt(Math.max(.02,1-(y/.37)**2))*.31,z=Math.cos(t)*r;return z>.2&&y<.18?null:['ball',c,Math.sin(t)*r,y,z-.02,.17,.15,.17,f]}).filter(Boolean));
@@ -2833,7 +3010,7 @@ open:(c,m,i)=>[['mitt',c,0,-.1,.01,i*.17,.36,.24,{m}],['ball',c,-i*.045,-.07,.10
 tray:(c,m,i)=>[['mitt',c,0,-.04,.04,.17,.36,.27,{ry:1.5708,rx:-1.5,m}],['ball',c,-i*.125,.02,0,.095,.09,.18,{ry:i*.5,m}]]};
 // how each weapon sits in the hand: [grip height on the model, scale, lean forward, lean outward]
 const GRIP={staff:[-.12,.86,.05,.03],scythe:[-.1,.86,.08,.04],dagger:[-.05,.72,.6,.1],mace:[-.25,.84,.4,.16],axe:[-.32,.74,.42,.2],hammer:[-.32,.84,.3,.1],sword:[0,.86,.42,.1],saw:[-.22,.82,.3,.06],spear:[.1,.86,.12,.05],shovel:[-.1,.86,.12,.06],candle:[-.14,.8,.12,0],bone:[.12,.8,.42,.1],lute:[1.1,.62,.3,0],book:[.4,.6,.2,0],wraps:[0,.6,.2,0]};
-const weaponOf=(k,W)=>W.sk?W.sk(k=='lute'||k=='book'?weaponGear(k,W.a,W.b,0):0):weaponGear(k,W.a,W.b,W.leg);
+const weaponOf=(k,W)=>W.sk?W.sk(k=='lute'||k=='book'?weaponGear(k,W.a,W.b,0):0):W.mk?weaponMake(k,W.mk):weaponGear(k,W.a,W.b,W.leg);
 function gripArms(o,f){const B=o.b||1,b=BUILD[o.cls],W=o.wp,k=W&&W.shape,out=[],F=(x,y,z,t,s)=>{const v=VEC(x,y,z);f(v,t,s);return v},hz=.33+.09*B,skin=o.skin||'#d9a47c',gl=o.gl,hc=gl?dk(gl.A,.08):skin,hm=gl?gl.ma:o.cls=='tinker'?'metal':'plain',hsz=(.86+.16*B)*(.72+.28*b.arm)*(gl?1.12:1);
 for(const i of [1,-1]){const sh=F(i*.55*B,1.4,0,'a',i),pivot=[i>0?-.6:.6,0,sh.y,0],rest=()=>F(i*.6*B,.72,.1,'a',i);let LW=null,LN=null,Hx=null,hand=null,pose='open',R=[0,0,0],sw=pivot,at=(x,y,z)=>F(i*x*B,y,z,'w',i);
 const give=(kk,tw=1)=>{const [g,s,rx,rz]=GRIP[kk]||GRIP.sword;hand=at(.6,.9,hz);R=[rx,0,-i*rz];pose='fist';out.push(...holdAt(weaponOf(kk,W),MTX(hand,R,s,[0,g,0]),sw))};
@@ -2860,10 +3037,11 @@ else out.push(...holdAt([['upper',sl,0,0,0,T*1.12,l1*1.12,T*1.12,{m:sm}]],U,sw),
 if(!gl&&!o.robe&&!bare)out.push(...holdAt([['band',mixC(HIDE,'#000',.2),0,-l2*.26,0,T*.92,l2*.34,T*.92,{m:'leather'}],['band',o.trim||GOLD,0,-l2*.1,0,T*.97,.035,T*.97,{m:'leather'}]],Fm,sw));
 if(o.robe&&!gl)out.push(...holdAt([['fore',skin,0,-l2*.1,0,T*.62,l2*.9,T*.62,{}],['hoop',o.trim||GOLD,0,-l2*.4,0,T*1.4,T*1.4,.45,{rx:1.57,m:'gold'}]],Fm,sw));
 if(o.cls=='barbarian'&&!gl)out.push(...holdAt([['band',mixC(HIDE,'#000',.2),0,-l2*.22,0,T*.95,l2*.36,T*.95,{m:'leather'}],...[-.32,-.12].map(q=>['hoop',GOLD,0,l2*q,0,T*.98,T*.98,.6,{rx:1.57,m:'gold'}])],Fm,sw));
-if(gl)out.push(...holdAt([['cuff',gl.A,0,-l2*.12,0,T*1.28,l2*.66,T*1.28,{m:gl.ma}],['band',gl.T,0,l2*.2,0,T*1.36,.05,T*1.36,{m:gl.mt}],['gem',gl.g,0,0,T*.68,.08,.1,.05,{rx:1.4,m:'gem',g:1.5}]],Fm,sw));
+if(gl){const c=T*1.28/.62,m=Fm.clone().multiply(new THREE.Matrix4().makeTranslation(0,-l2*.1,0)).multiply(new THREE.Matrix4().makeScale(c,c*.9,c));out.push(...holdAt(wornCuff(gl.s,i),m,sw))}
 if(k=='wraps'&&W.sk)out.push(...holdAt(W.sk(0,1),Fm,sw));if(k=='wraps')out.push(...holdAt([['cuff','#e8dcc0',0,-l2*.2,0,T*1.0,l2*.55,T*1.0,{m:'cloth'}],...[-.38,-.26,-.14,-.02].map(q=>['hoop','#cdbd98',0,l2*q,0,T*(.92+q*.3),T*(.92+q*.3),.8,{rx:1.57+q*.5,m:'cloth'}])],Fm,sw));
 const Hm=Hx?Hx:pose=='open'&&k!='lute'?LINK(el,wr).setPosition(wr):MTX(hand,R,1);Hm.multiply(new THREE.Matrix4().makeScale(hsz,hsz,hsz));
 out.push(...holdAt(PALMS[pose](k=='wraps'?'#e8dcc0':hc,k=='wraps'?'cloth':hm,i),Hm,sw));
+if(gl&&pose=='fist')out.push(...holdAt(wornKnuck(gl.s),Hm,sw));
 if(k=='wraps')out.push(...holdAt(W.sk?W.sk():[['palm',mixC(GOLD,W.a,W.leg?.5:.15),0,0,.1,.13,.29,.09,{m:'gold'}],['gem',W.b,0,0,.15,.07,.08,.05,{rx:1.57,m:'gem',g:W.leg?2:1.4}]],Hm,sw))}
 return out}
 
@@ -3974,6 +4152,7 @@ const now=l?wStats(k,l):{},nx=wStats(k,l+1);return`<small>${WDESC[k]||UP[k][1]}<
 
 // ---------- patch notes ----------
 const PNOTES=[
+['0.9.21','Dressed for the occasion',[['New',['Ordinary gear has over a hundred models now. Every dungeon makes five kinds of each piece, in its own materials and colors: kettle hats, goggles, fur hats, sashes, chain belts, sandals, curled shoes, hourglasses, lanterns and many more.','Gear past +5 is called Heroic, and past +7 Mythic.']],['Changed',['Many gear sets that shared a cut now have one of their own.','Gloves, belts, legs, boots, cloaks and necklaces look the same on your hero as on their picture, emblems included.']],['Fixed',['Belts sit around the armor instead of sinking into it.','Hair, beards and ears follow the shape of a helmet, and the hero\'s own shoes no longer stick out around worn boots.']]]],
 ['0.9.20','Fifty doors',[['New',['Fifty new rooms, ten for each dungeon. Every run furnishes a few of them: a chapel with a drowned bell, a rat racetrack, a clock hall, the Jarl\'s bathhouse, a dragon hatchery and many more.','Hex iron takes gear past +5, up to +7. Void silk takes it from there to +10.','Ember sigils: the final boss leaves one on Heroic and two on Mythic. Each offers three random enchantments with random strength for a piece of gear, and you pick one.','Legendary weapons can be made in the forge, from what shooters, champions and the final boss carry. You choose which one.','The merchant trades spare materials for gold or essence.']],['Changed',['Every material has a use now.']],['Fixed',['Save codes of players who had met many companions could not be read back. New codes always work, and most of the broken ones open again.']]]],
 ['0.9.19','Clear light',[['Fixed',['Lights in the opening story, on the title screen and at the camp have a smooth glow now instead of a dotted one.']]]],
 ['0.9.18','No rest for the curious',[['New',['A reminder on the main menu to copy your save code, with a button that takes you there.']],['Changed',['Secret guardians follow you three times as far. Lure one even further and it is back at its secret at once, where it waits and heals.','The Paladin in the skin The Unarmored has been training: a flat chest, a six-pack, rounder shoulders and elbows, and bunny slippers.']],['Fixed',['The glow under wall lights, the grave light and other lights is smooth now instead of dotted.','Feet no longer poke through the robes of the Wizard, Cleric, Druid, Warlock and Necromancer.']]]],
